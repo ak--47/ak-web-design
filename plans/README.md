@@ -39,8 +39,9 @@ bug, and copy), a WONK audit, and the dm4 radio.
 | 013 | dm4 | Suggested improvements from the dm4 0.2 re-vendor (`CSS` guard at load, sticky focus hint, hint overlap + Escape decisions, Tailwind adapter + cascade docs, hint placement rules) | S-M | 001-011 | DONE in 0.3.0 (item 5, `wonk.color`, REJECTED by AK) |
 | 014 | mp-tweaks | Suggested improvements from the MP Tweaks 0.4 upgrade (rest glyph, icon glyphs, tight button tracking, density floor, narrow header) | M | 013 | DONE in 0.5.0 (item 5, narrow header, skipped by AK) |
 | 015 | cerebros | The inline drill table is capped at 65ch | S | 013 | DONE in 0.5.0 (drill body also drops the fold rail, per AK) |
+| 016 | AK studies | Instruments, depth, and time: knob v2, fader feel, channel strips, 3D field pack, time strip, gallery and template features, stale pass | L | 015 | DONE in 0.6.0 (QUES 2, 3, 5 left open in the plan) |
 
-All plans are DONE and live in `completed/`. `npm test`: 256 passed, 0 failed.
+All plans are DONE and live in `completed/`. `npm test`: 341 passed, 0 failed.
 
 AK's decisions for 014/015 (2026-11-13): ship 014 items 1-4, skip item 5; the
 inline drill body is flush left with no rail; the release is 0.5.0 (new API).

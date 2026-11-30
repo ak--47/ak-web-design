@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.5.0 · components · requires wonk-tokens.css
+   WONK v0.6.0 · components · requires wonk-tokens.css
    Class prefix: .wonk-
    Fonts: load Space Grotesk (400,500,700) + IBM Plex Mono (400,500,600,700)
    ============================================================ */
@@ -1069,38 +1069,49 @@ button.wonk-stat:focus-visible,
 .wonk-vu .bar.hot { background: var(--ak-warn); }
 .wonk-vu .bar.clip { background: var(--ak-err); }
 
-/* ---- exotic: knob (JS renders; [data-wonk-knob]) ---- */
-.wonk-knob { display: inline-flex; flex-direction: column; align-items: center; gap: var(--ak-s1); user-select: none; }
-.wonk-knob svg { cursor: ns-resize; display: block; }
+/* ---- exotic: knob (JS renders; [data-wonk-knob]) ----
+   A 76px dial: a 270 degree track (.k-track), an accent arc for the
+   value (.k-fill), a tick at the default (.k-def), the body (.k-body),
+   and an ink pointer (.ptr). The min-width keeps a row of knobs still
+   while their numbers change length. */
+.wonk-knob { display: inline-flex; flex-direction: column; align-items: center; gap: var(--ak-s1); min-width: 96px; user-select: none; }
+.wonk-knob svg { display: block; cursor: ns-resize; border-radius: var(--ak-radius-full); }
+/* the radius again: the base `.wonk :focus-visible` rule would square the ring */
 .wonk-knob svg:focus-visible { outline: 2px solid var(--ak-a1-text); outline-offset: 3px; border-radius: var(--ak-radius-full); }
-.wonk-knob .val { font-size: var(--ak-text-sm); }
-/* knob value editor, unit, disabled state */
+.wonk-knob .k-track { stroke: var(--ak-hairline-strong); stroke-width: 3; }
+.wonk-knob .k-fill { stroke: var(--ak-a1); stroke-width: 3; }
+.wonk-knob .k-def { stroke: var(--ak-ink-2); stroke-width: 1.5; }
+.wonk-knob .k-body {
+  fill: var(--ak-surface-2);
+  stroke: var(--ak-hairline-strong);
+  stroke-width: 1;
+  transition: stroke var(--ak-t-fast) var(--ak-ease);
+}
+.wonk-knob:not(.is-disabled) svg:hover .k-body,
+.wonk-knob.is-held .k-body { stroke: var(--ak-a1-text); }
+.wonk-knob .ptr { stroke: var(--ak-ink); stroke-width: 2.5; stroke-linecap: round; }
+/* knob value, exact editor, unit, disabled state */
 .wonk-knob .val-wrap {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.2rem;
+  justify-content: center;
+  gap: var(--ak-s1);
+  min-height: 30px;
   white-space: nowrap;
 }
-.wonk-knob .unit {
-  font-size: var(--ak-text-xs);
-  color: var(--ak-ink-3);
-}
-.wonk-knob svg[aria-disabled="true"] {
-  cursor: not-allowed;
-}
-.wonk-knob.is-disabled {
-  opacity: 0.45;
-}
-.wonk-knob.is-disabled .val {
-  cursor: default;
-}
 .wonk-knob .val {
-  cursor: text;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 30px;
+  padding: 2px 6px;
   border-radius: var(--ak-radius);
-  padding: 0 0.15rem;
+  font-size: var(--ak-text-md);
+  cursor: text;
   transition: background var(--ak-t-fast) var(--ak-ease);
 }
-.wonk-knob .val:hover,
+.wonk-knob:not(.is-disabled) .val:hover,
 .wonk-knob .val:focus-visible {
   background: var(--ak-hover);
 }
@@ -1109,26 +1120,31 @@ button.wonk-stat:focus-visible,
   outline-offset: 2px;
 }
 .wonk-knob input.val-edit {
-  width: 4.5em;
-  font-family: var(--ak-font-mono);
-  font-weight: 700;
-  font-size: var(--ak-text-sm);
-  text-align: center;
-  background: var(--ak-surface);
-  color: var(--ak-ink);
+  width: 6.5em;
+  min-height: 30px;
+  padding: 2px 6px;
   border: var(--ak-hairline-w) solid var(--ak-a1-text);
   border-radius: var(--ak-radius);
-  padding: 0.05rem 0.2rem;
+  background: var(--ak-ground);
+  color: var(--ak-ink);
+  font: 700 var(--ak-text-md) var(--ak-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
-.wonk-knob input.val-edit::-webkit-inner-spin-button,
-.wonk-knob input.val-edit::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.wonk-knob input.val-edit:invalid { border-color: var(--ak-err); }
+/* a unit is data, not chrome: "ms", never "MS" (the element also
+   carries .wonk-label, which would upper-case and track it) */
+.wonk-knob .unit {
+  font-size: var(--ak-text-xs);
+  font-weight: 400;
+  color: var(--ak-ink-3);
+  text-transform: none;
+  letter-spacing: normal;
 }
-.wonk-knob input.val-edit {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
+.wonk-knob .unit:empty { display: none; }
+.wonk-knob.is-disabled { opacity: 0.45; }
+.wonk-knob.is-disabled svg { cursor: not-allowed; }
+.wonk-knob.is-disabled .val { cursor: default; }
 
 /* ---- exotic: oscilloscope (JS animates; [data-wonk-scope]) ---- */
 .wonk-scope {

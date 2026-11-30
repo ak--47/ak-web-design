@@ -16,6 +16,41 @@ including the new saved dice palette. the implementation and release review are
 tracked in [PR #1](https://github.com/ak--47/ak-web-design/pull/1).
 AK approved merging and shipping after the release review.
 
+## rounds 11-15: instruments, depth, time (2026-11-30)
+
+[the instrument studies](studio.html) hold rounds 11-15. they are prototypes in
+`demo/studio*.js` and `demo/studio.css`. AK chose: **11 A** (arc knob),
+**12 B** (channel strips), **13 B preferred, ship both** (ridges and columns,
+both in the template), **14 A preferred, ship both** (playback and time as
+depth), **15 B and D** (shaded meter by default, zones as an option). the
+chosen designs are built as WONK 0.6.0: the arc knob and the
+[channel strips](instruments.html#strip) in the instruments gallery, and the
+[field pack](field.html). the study pages stay as the record of the
+alternatives. status and open questions are in
+[plan 016](../plans/completed/016-instruments-depth-time.md).
+
+AK then reviewed the shipped pages: the knob and the strips stay as built. the
+horizontal fader got a fill that gets stronger toward the high end, a zones
+fill, and a grip that answers a press. the main gallery now has a
+[field section](index.html#field) and the strips in its instruments section.
+
+| round | A | B |
+|---|---|---|
+| 11 [knobs](studio.html#knobs) | arc ring, drag up or down, Shift for fine steps, pointer glides | lamp ring and knurled cap, drag around the cap, each step is a detent |
+| 12 [faders](studio.html#faders) | one long console fader per row, bar meter under it | upright channel strips, lamp meter beside each |
+| 13 [depth](studio.html#depth) | columns: one block per service and hour | ridges: one scope trace per service |
+| 14 [time](studio.html#time) | playback: one day of services, the field moves | time as depth: 60 daily ridges, the strip lights one |
+
+round 15, [meters](studio.html#meters), has four candidates for the strip's
+lamp meter: A solid, B shaded, C peak, D zones. AK asked for shade options and
+a pixel-exact indicator. the strip uses whole lamps on a 9px grid that
+matches the fader's 9px step. AK chose B and D.
+
+fixed in every round: answer first, grouped exact entry, the Flat / 3D switch,
+orthographic height on one scale, the error-rate bands, the time strip, and
+the same seeded fixture. the 3D field is a 2D canvas with no library.
+`npm test -- studio` runs 26 checks; the full suite runs 341.
+
 ## review the chosen behavior together
 
 the stacked workspace puts the list above its inline inspector. selection stays

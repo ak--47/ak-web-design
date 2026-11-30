@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" class="wonk" data-pair="metathesis">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WONK / instrument studies</title>
+  <link rel="icon" href="data:,">
+  <script>try{var t=localStorage.getItem("wonk-theme");if(t==="paper"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.setAttribute("data-theme","paper")}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/wonk-fonts.css">
+  <link rel="stylesheet" href="../assets/wonk-tokens.css">
+  <link rel="stylesheet" href="../assets/wonk.css">
+  <link rel="stylesheet" href="../assets/wonk-controls.css">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="../assets/wonk.js"></script>
+  <script defer src="../assets/wonk-controls.js"></script>
+  <script defer src="studio-kit.js"></script>
+  <script defer src="studio-knob.js"></script>
+  <script defer src="studio-scope.js"></script>
+  <script defer src="studio-3d.js"></script>
+  <script defer src="studio-time.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="studio-checks.js"></script>
+</head>
+<body class="studio">
+  <header class="studio-head">
+    <div><h1>WONK / instrument studies</h1><p>Rounds 11-15 / choices recorded / shipped in WONK 0.6.0</p></div>
+    <div class="studio-tools"><div data-wonk-palette></div><button type="button" class="wonk-btn" data-wonk-theme-toggle>Paper</button></div>
+  </header>
+  <nav class="studio-nav" aria-label="Instrument studies">
+    <a href="#knobs" data-round="knobs">11 / Knobs</a>
+    <a href="#faders" data-round="faders">12 / Faders</a>
+    <a href="#depth" data-round="depth">13 / Depth</a>
+    <a href="#time" data-round="time">14 / Time</a>
+    <a href="#meters" data-round="meters">15 / Meters</a>
+    <a href="review.html?chosen=1#workspace">Rounds 08-10</a>
+    <a href="instruments.html">Shipped instruments</a>
+    <a href="field.html">Shipped field</a>
+  </nav>
+  <main>
+    <header class="studio-question">
+      <div><h2 id="question"></h2><p id="comparison-note"></p></div>
+      <fieldset class="wonk-segmented" id="studio-view">
+        <legend class="wonk-sr">Comparison view</legend>
+        <div class="wonk-segmented-track">
+          <label><input type="radio" name="studio-view" value="both" checked><span>A + B</span></label>
+          <label><input type="radio" name="studio-view" value="a"><span>A</span></label>
+          <label><input type="radio" name="studio-view" value="b"><span>B</span></label>
+        </div>
+      </fieldset>
+    </header>
+    <section class="studio-grid" id="knobs" aria-label="Knob comparison" data-view="both">
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Arc knob: drag up or down, the pointer glides</h3></header><div class="studio-panel" id="knobs-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Cap knob: drag around the cap, each step clicks</h3></header><div class="studio-panel" id="knobs-b"></div></article>
+    </section>
+    <section class="studio-grid" id="faders" aria-label="Fader comparison" data-view="both" hidden>
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Rows: one long fader per service</h3></header><div class="studio-panel" id="faders-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Channel strips: upright faders with meters</h3></header><div class="studio-panel" id="faders-b"></div></article>
+    </section>
+    <section class="studio-grid" id="depth" aria-label="Depth comparison" data-view="both" hidden>
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Columns: one block per service and hour</h3></header><div class="studio-panel" id="depth-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Ridges: one scope trace per service</h3></header><div class="studio-panel" id="depth-b"></div></article>
+    </section>
+    <section class="studio-grid" id="time" aria-label="Time comparison" data-view="both" hidden>
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Playback: the field changes as time moves</h3></header><div class="studio-panel" id="time-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Time as depth: every day is a ridge</h3></header><div class="studio-panel" id="time-b"></div></article>
+    </section>
+    <section class="studio-grid" id="meters" aria-label="Meter comparison" data-view="both" hidden>
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Solid: every lit lamp is the accent</h3></header><div class="studio-panel" id="meters-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Shaded: lamps get stronger toward the top</h3></header><div class="studio-panel" id="meters-b"></div></article>
+      <article class="candidate" data-variant="c"><header class="candidate-label"><span>C</span><h3>Peak: quiet lamps, one strong lamp on top</h3></header><div class="studio-panel" id="meters-c"></div></article>
+      <article class="candidate" data-variant="d"><header class="candidate-label"><span>D</span><h3>Zones: accent, then amber, then red near the top</h3></header><div class="studio-panel" id="meters-d"></div></article>
+    </section>
+  </main>
+  <footer class="studio-footer">Local seeded fixtures / no backend requests / study prototypes, kept as the record of the alternatives. Chosen: 11 A, 12 B, 13 B (A kept), 14 A (B kept), 15 B and D.</footer>
+</body>
+</html>

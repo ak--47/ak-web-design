@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WONK instruments · precision controls for data tools</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-size='24' text-anchor='middle' fill='%233fc9c9'%3E%E2%88%BF%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("wonk-theme");if(t==="paper"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.setAttribute("data-theme","paper")}catch(e){}</script>
+<link rel="stylesheet" href="../assets/wonk-fonts.css">
 <link rel="stylesheet" href="../assets/wonk-tokens.css">
 <link rel="stylesheet" href="../assets/wonk.css">
 <link rel="stylesheet" href="../assets/wonk-controls.css">
+<link rel="stylesheet" href="../assets/wonk-motion.css">
 <link rel="stylesheet" href="../assets/wonk-code.css">
 <script defer src="../assets/wonk.js"></script>
 <script defer src="../assets/wonk-controls.js"></script>
+<script defer src="../assets/wonk-motion.js"></script>
 <script defer src="controls-checks.js"></script>
 <!-- code pack vendor: Prism 1.29.0, must load in this exact order
      (see ../references/code.md), deferred and before wonk-code.js. -->
@@ -114,11 +115,19 @@
   <section class="demo-section wonk-reveal" id="knob">
     <div class="wonk-label">01 &middot; knob</div>
     <h3>Rotary, exact by keyboard or by number</h3>
-    <p>Drag vertically, use arrow / Home / End / Page keys, or click the number to type an exact value.</p>
+    <p>
+      Drag up or down; hold Shift for fine steps. Double-click the dial to return to the default, marked by the tick outside the arc.
+      Use arrow / Home / End / Page keys, or click the number to type an exact value. Full quantities group with commas.
+      The alert threshold starts at 14,000 and has a default of 10,000 (<code>data-default</code>); the others reset to their starting value.
+    </p>
     <div class="demo-grid">
       <div class="wonk-card">
         <div class="wonk-label" style="margin-bottom:var(--ak-s3)">confidence threshold</div>
         <div data-wonk-knob data-label="confidence threshold" data-min="0" data-max="1" data-step="0.05" data-value="0.8" data-unit=""></div>
+      </div>
+      <div class="wonk-card">
+        <div class="wonk-label" style="margin-bottom:var(--ak-s3)">alert threshold</div>
+        <div data-wonk-knob data-label="alert threshold" data-min="0" data-max="25000" data-step="500" data-value="14000" data-default="10000" data-unit="events"></div>
       </div>
       <div class="wonk-card">
         <div class="wonk-label" style="margin-bottom:var(--ak-s3)">event sampling rate</div>
@@ -140,7 +149,11 @@
   <section class="demo-section wonk-reveal" id="fader">
     <div class="wonk-label">02 &middot; fader</div>
     <h3>Native range, exact number alongside it</h3>
-    <p>The slider is a real <code>&lt;input type=range&gt;</code> under WONK styling. The number is always in sync, in both directions.</p>
+    <p>
+      The slider is a real <code>&lt;input type=range&gt;</code> under WONK styling. The number is always in sync, in both directions.
+      The fill gets stronger toward the high end, and the accent line on the grip marks the value. Hold the grip: the line widens and the grip lights.
+      The second fader uses <code>data-fill="zones"</code>: the fill turns amber at 70% and red at 90% of the track, for a value with a limit.
+    </p>
     <div class="demo-grid" style="grid-template-columns: 1fr">
       <fieldset class="wonk-fader" data-min="0" data-max="500" data-step="10" data-value="120">
         <legend class="wonk-label">p95 latency alert</legend>
@@ -150,10 +163,59 @@
           <span class="wonk-fader-unit">ms</span>
         </div>
       </fieldset>
+      <fieldset class="wonk-fader" id="fader-zones" data-fill="zones" data-grouped data-min="0" data-max="50000" data-step="1000" data-value="38000">
+        <legend class="wonk-label">daily export quota (fixture limit 50,000)</legend>
+        <div class="wonk-fader-row">
+          <input type="range" class="wonk-range">
+          <input type="text" class="wonk-fader-exact">
+          <span class="wonk-fader-unit">rows</span>
+        </div>
+      </fieldset>
     </div>
     <div class="wonk-card" style="margin-top:var(--ak-s4)">
       <div class="wonk-label" style="margin-bottom:var(--ak-s2)">event log &middot; p95 fader</div>
       <div class="event-log" id="fader-log"></div>
+    </div>
+
+    <h3 style="margin-top:var(--ak-s8)" id="strip">Channel strips, for a bank of related values</h3>
+    <p>
+      The same fader, upright, with a lamp meter beside it. Here each meter shows a real reading:
+      the events that service keeps per day at its sampling rate, on one scale for all four (fixture volumes).
+      Raise ingest to 100 to light every lamp. The meter has two looks, shaded and zones.
+    </p>
+    <fieldset class="wonk-segmented" id="strip-meter-kind">
+      <legend class="wonk-label">meter</legend>
+      <div class="wonk-segmented-track">
+        <label><input type="radio" name="strip-meter-kind" value="shade" checked><span>shaded</span></label>
+        <label><input type="radio" name="strip-meter-kind" value="zones"><span>zones</span></label>
+      </div>
+    </fieldset>
+    <p id="strip-total" style="margin:var(--ak-s3) 0"></p>
+    <div class="wonk-strips" id="strip-bank" style="max-width:36rem">
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50" data-volume="131400">
+        <legend class="wonk-label">ingest</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="ingest sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="ingest sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="100" data-volume="86300">
+        <legend class="wonk-label">query</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="query sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="query sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="60" data-volume="49500">
+        <legend class="wonk-label">search</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="search sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="search sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="25" data-volume="23800">
+        <legend class="wonk-label">export</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="export sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="export sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
     </div>
   </section>
 
@@ -252,12 +314,16 @@
       idempotent per element). <code>wonkControls.destroy(scope)</code> clears each
       control's cached handle and removes the segmented selector's
       window-level resize listener before you discard the subtree. Try it:
+      the knob enters with the motion pack's <code>panel-enter</code>. On
+      destroy the handles go first, at once, then <code>panel-exit</code>
+      plays, then the nodes are removed.
     </p>
     <div class="demo-row">
       <button class="wonk-btn wonk-btn--primary" id="inject-btn">Inject a knob</button>
       <button class="wonk-btn wonk-btn--danger" id="destroy-btn">Destroy it</button>
     </div>
-    <div id="inject-target" class="wonk-card" style="margin-top:var(--ak-s4); min-height:120px"></div>
+    <div id="inject-target" class="wonk-card" style="margin-top:var(--ak-s4); min-height:15rem"></div>
+    <p class="wonk-label" id="inject-state" role="status" style="margin-top:var(--ak-s2)">empty: nothing wired</p>
   </section>
 
   <hr class="wonk-divider">
@@ -321,6 +387,7 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  wonk.theme.init(); // saved theme, else prefers-color-scheme; the toggle saves the choice
   // ---- event logger shared by every section: each entry is a
   // padded, expandable <details> holding a real wonkCode.render'd
   // JSON payload (label, kind, detail), not a flattened string. The
@@ -366,13 +433,36 @@ document.addEventListener("DOMContentLoaded", () => {
   faderRange.addEventListener("input", () => faderLog("input", { value: faderRange.value }));
   faderRange.addEventListener("change", () => faderLog("change", { value: faderRange.value }));
 
+  // ---- channel strips: each meter reads events kept, on one scale ----
+  const stripBank = document.getElementById("strip-bank");
+  const strips = [...stripBank.querySelectorAll(".wonk-strip")].map((el) => ({
+    el, handle: wonkControls.strip(el), volume: Number(el.dataset.volume), text: el.querySelector(".wonk-strip-reading"),
+  }));
+  const stripTop = Math.max(...strips.map((s) => s.volume));
+  const syncStrips = () => {
+    let total = 0;
+    for (const s of strips) {
+      const kept = Math.round((s.volume * s.handle.value) / 100);
+      total += kept;
+      s.handle.meter(kept / stripTop);
+      s.text.textContent = `${wonk.fmt.compact(kept, { digits: 1 })} kept`;
+    }
+    document.getElementById("strip-total").textContent =
+      `${wonk.fmt.num(total)} of ${wonk.fmt.num(strips.reduce((sum, s) => sum + s.volume, 0))} events kept per day.`;
+  };
+  stripBank.addEventListener("input", syncStrips);
+  syncStrips();
+  document.getElementById("strip-meter-kind").addEventListener("change", (e) => {
+    strips.forEach((s) => { s.el.dataset.meter = e.target.value; });
+  });
+
   // ---- window log ----
   const windowEl = document.querySelector(".wonk-window");
   const windowLog = logTo("window-log", "comparison window");
   windowEl.addEventListener("change", (e) => windowLog("change", e.detail));
 
   // ---- segmented log ----
-  const segmentedEl = document.querySelector(".wonk-segmented");
+  const segmentedEl = document.querySelector("#segmented .wonk-segmented");
   const segmentedLog = logTo("segmented-log", "granularity");
   segmentedEl.addEventListener("change", (e) => segmentedLog("change", { value: e.target.value }));
 
@@ -383,7 +473,11 @@ document.addEventListener("DOMContentLoaded", () => {
   stepperInput.addEventListener("change", () => stepperLog("change", { value: stepperInput.value }));
 
   // ---- lifecycle demo: inject + destroy ----
+  // the handles are destroyed at once; panel-exit is only the visual
+  // goodbye, so nothing can use a control that is on its way out.
   const injectTarget = document.getElementById("inject-target");
+  const injectState = document.getElementById("inject-state");
+  let leaving = false;
   document.getElementById("inject-btn").addEventListener("click", () => {
     if (injectTarget.children.length) return;
     const wrap = document.createElement("div");
@@ -393,10 +487,22 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
     injectTarget.appendChild(wrap);
     wonkControls.init(injectTarget); // wires the new knob directly, does not re-run wonk.init()
+    injectState.textContent = "wired: 1 knob";
+    wonkMotion.play(wrap, "panel-enter");
   });
-  document.getElementById("destroy-btn").addEventListener("click", () => {
-    wonkControls.destroy(injectTarget);
-    injectTarget.replaceChildren();
+  document.getElementById("destroy-btn").addEventListener("click", async () => {
+    const wrap = injectTarget.firstElementChild;
+    if (!wrap || leaving) return;
+    leaving = true;
+    try {
+      wonkControls.destroy(injectTarget);
+      injectState.textContent = "destroyed: handles cleared";
+      await wonkMotion.play(wrap, "panel-exit");
+    } finally {
+      injectTarget.replaceChildren();
+      injectState.textContent = "empty: nothing wired";
+      leaving = false;
+    }
   });
 
   // ---- reproducible checks (demo/controls-checks.js) ----

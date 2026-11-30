@@ -12,7 +12,8 @@ live demo: **[ak--47.github.io/ak-web-design](https://ak--47.github.io/ak-web-de
 
 start a new app from [`templates/app.html`](templates/app.html) ([install](#install),
 step 3). it ships the responsive shell, theme toggle, drillable stats, a
-records table, a chart, state recipes, and the radio dock.
+records table, a chart, a 3D field with a time strip, state recipes, and the
+radio dock.
 
 visit the live demo above, or serve this directory locally and open
 `/demo/index.html`.
@@ -25,18 +26,22 @@ npm test                    # every check suite, headless
 
 | gallery | what works |
 |---|---|
-| [base components](demo/index.html) | typography, poster pairs, forms, charts, code + json editor, overlays, decorative widgets |
-| [instruments](demo/instruments.html) | precision knobs, fader, bounded window, segmented selector, stepper, lifecycle checks |
+| [base components](demo/index.html) | typography, poster pairs, forms, charts, a 3D field as ridges beside columns on one time strip, code + json editor, overlays, decorative widgets, and one of each instrument with a bank of channel strips |
+| [instruments](demo/instruments.html) | precision knobs, fader, channel strips with lamp meters, bounded window, segmented selector, stepper, lifecycle checks |
 | [data workbench](demo/workbench.html) | source meters, draft query controls, applied filters, sorting, selection, JSON download, record inspector |
 | [motion](demo/motion.html) | eight replayable state-change effects and browser checks |
 | [radio](demo/radio.html) | shuffle player on a public GCS bucket, dock variant, browser checks |
-| [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, radio dock |
+| [field and time](demo/field.html) | a 3D field as ridges or columns, flat or raised, with a legend, a readout, a table fold, and a time strip that plays through days; time as depth with one ridge per day; browser checks |
+| [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, 3D field with a time strip, radio dock |
 | [refined components](demo/refined.html) | saved dice palettes, grouped console fader, inline drills, compact records, shared motion, large symbol shuffle |
+| [instrument studies](demo/studio.html) | the record of A/B rounds 11-15: knobs, fader banks, 3D fields, views of time, meter shades. the chosen designs ship in 0.6.0; these pages keep the alternatives |
+| [layout studies](demo/review.html?chosen=1#workspace) | the chosen designs of A/B rounds 08-10: sectioned reading, core fields with advanced settings folded, stacked workspace. [compare.html](demo/compare.html?approved=1) keeps rounds 01-07 |
 
 all examples use labeled local fixtures. the workbench does not execute SQL or
-call a backend. the template loads the self-hosted fonts (`wonk-fonts.css`);
-the galleries still load fonts from Google. Prism (syntax highlighting), d3,
-and Observable Plot (charts) are vendored locally, never a CDN.
+call a backend. every gallery and the template load the self-hosted fonts (`wonk-fonts.css`),
+the no-flash theme snippet, and `wonk.theme.init()`, as the install recipe says. Prism (syntax highlighting), d3, and Observable Plot (charts) are
+vendored locally, never a CDN. `npm run serve` prints one URL for each row
+of this table.
 
 ## install
 
@@ -110,7 +115,7 @@ const SKILL = path.join(os.homedir(), ".agents/skills/ak-web-design/assets");
 const LOCAL = path.resolve("public/wonk");
 const FILES = ["wonk-fonts.css", "wonk-tokens.css", "wonk.css", "wonk.js"];
 
-const PINNED = "0.5.0"; // the WONK version this app vendors
+const PINNED = "0.6.0"; // the WONK version this app vendors
 
 test("vendored WONK files match the skill",
   { skip: !existsSync(SKILL) && `no skill checkout at ${SKILL} (CI): drift not checked` },
@@ -177,6 +182,7 @@ media-src 'self' https://storage.googleapis.com
 | motion | `wonk-motion.css`, `wonk-motion.js` | `wonk-tokens.css` only | [motion.md](references/motion.md) |
 | code + json editor | `wonk-code.css`, `wonk-code.js`, `assets/vendor/prism/*` | `wonk-tokens.css`, `wonk.css` | [code.md](references/code.md) |
 | charts | `wonk-charts.js`, `assets/vendor/d3/*`, `assets/vendor/plot/*` | `wonk-tokens.css`, `wonk.css`; `wonk-data.js` for the sortable table view | [charts.md](references/charts.md) |
+| field and time strip | `wonk-field.css`, `wonk-field.js` | `wonk.css`, `wonk.js`; the instruments pack for the Ridges / Columns and Flat / 3D switches; the data pack for the table recipe | [field.md](references/field.md) |
 | radio | `wonk-radio.css`, `wonk-radio.js` | `wonk-tokens.css`, `wonk.css` (not `wonk.js`) | [radio.md](references/radio.md) |
 | fonts | `wonk-fonts.css`, `assets/fonts/*` | nothing; load it first | [install](#install) |
 
@@ -199,6 +205,7 @@ Plot):
 <link rel="stylesheet" href="/wonk/wonk-data.css">
 <link rel="stylesheet" href="/wonk/wonk-motion.css">
 <link rel="stylesheet" href="/wonk/wonk-code.css">
+<link rel="stylesheet" href="/wonk/wonk-field.css">
 <link rel="stylesheet" href="/wonk/wonk-radio.css">
 <script defer src="/wonk/vendor/prism/prism-core.min.js"></script>
 <script defer src="/wonk/vendor/prism/prism-markup.min.js"></script>
@@ -216,6 +223,7 @@ Plot):
 <script defer src="/wonk/wonk-motion.js"></script>
 <script defer src="/wonk/wonk-code.js"></script>
 <script defer src="/wonk/wonk-charts.js"></script>
+<script defer src="/wonk/wonk-field.js"></script>
 <script defer src="/wonk/wonk-radio.js"></script>
 ```
 
@@ -307,11 +315,13 @@ choosing and tuning a pair, the semantic tokens, and the chart series: see
 | disclosure | `.wonk-fold`, `.wonk-card--fold`, `.wonk-row-toggle`, `.wonk-more`, `.wonk-fold-all`, `data-fold-key`, `wonk.foldAll()` | `#disclosure` | components.md, hierarchy.md |
 | live/loading | `.wonk-dot--live`, `.wonk-spectrum`, `.wonk-skeleton`, `.wonk-divider--live`, `.wonk-empty` | `#live` | components.md |
 | exotic | VU meter, precision knob, oscilloscope | `#exotic` | components.md |
-| instruments | knob, fader, bounded window, segmented selector, stepper | `demo/instruments.html` | instruments.md |
+| instruments | knob, fader, channel strip, bounded window, segmented selector, stepper | `#instruments`, `demo/instruments.html` | instruments.md |
 | data tools | channel bank, toolbar, filters, records table and drill-down (`wonkData`), inspector, jobs | `demo/workbench.html`, `#drill` | data-tools.md |
 | motion | eight one-shot effects | `demo/motion.html` | motion.md |
 | code + json | syntax highlighting, JSON editor | `#code` | code.md |
 | charts | Observable Plot theming, validated palettes | `#charts` | charts.md |
+| field and time | `.wonk-field-plot`, `.wonk-time`, `.wonk-field-legend`, `.wonk-field-readout` | `#field`, `demo/field.html` | field.md |
+| radio | `.wonk-radio`, `.wonk-radio--dock`, `data-wonk-radio` | `demo/radio.html` | radio.md |
 
 base JS API (`window.wonk`), full list in components.md:
 
@@ -335,7 +345,9 @@ that reads the draft state these controls already hold. an invalid draft
 (out of range, empty, crossed range) blocks the commit and stays on screen
 exactly as typed, never silently clamped or reverted. never fabricate
 activity: VU and scope helpers synthesize decorative data, use native
-meters and progress elements for measured values.
+meters and progress elements for measured values. a channel strip's lamp
+meter shows the strip's own value, or a real reading you pass to
+`meter(fraction)`.
 
 full config attributes, per-control `input`/`change` behavior, validation
 rules, and lifecycle: [references/instruments.md](references/instruments.md).
@@ -444,13 +456,15 @@ grep -n "SECTION:instruments" demo/index.html demo/catalog.js
 
 then read only between the START and END lines. section names, in document
 order: chrome, hero, type, color, buttons, forms, badges, cards, table,
-tabs, overlays, code, charts, live, nav, alerts, disclosure, exotic, empty,
-instruments, datatools, drill, motion, footer. `boot` is script-only. `drill`
-keeps its script inline in its own section. before committing a change to either file, confirm the count
+tabs, overlays, code, charts, field, live, nav, alerts, disclosure, exotic,
+empty, instruments, datatools, drill, motion, footer. `boot` is script-only. `drill`
+keeps its script inline in its own section. `field` draws from the seeded
+fixture in `demo/field-fixture.js`, shared with `demo/field.html`. before committing a change to either file, confirm the count
 of `SECTION:` lines with the START word equals the count with the END word:
 
 ```sh
 grep -c "SECTION:.* START" demo/index.html; grep -c "SECTION:.* END" demo/index.html
+grep -c "SECTION:.* START" demo/catalog.js; grep -c "SECTION:.* END" demo/catalog.js
 ```
 
 ## validation
@@ -465,6 +479,10 @@ npm test -- controls        # one suite by name (list several to run several)
 `npm test` serves the repo root, opens each suite's gallery in headless
 Chromium, prints one `PASS`/`FAIL` line per check, and exits non-zero on
 any failure or uncaught page error. the GitHub Pages deploy runs it first.
+before the browser starts it runs three static checks and exits on a failure:
+`version` (`VERSION` against every asset header), `emoji` (no emoji glyphs in
+demo and template HTML), and `fonts` (every font file `wonk-fonts.css` names
+exists, with its license).
 
 | suite | page | global |
 |---|---|---|
@@ -474,11 +492,14 @@ any failure or uncaught page error. the GitHub Pages deploy runs it first.
 | `motion` | `demo/motion.html` | `wonkMotionChecks` |
 | `radio` | `demo/radio.html` | `wonkRadioChecks` |
 | `data` | `demo/index.html` | `wonkDataChecks` |
-| `charts` | `demo/index.html` | `wonkChartsChecks` |
+| `charts` | `demo/index.html` | `wonkChartsChecks`: the charts pack, then the gallery's own wiring: the field section (both fields, the shared time strip, switch and readout) and the channel strips |
+| `gallery` | `demo/index.html` | smoke: both fields, the time strip, the legend, a lit strip lamp, the zones fader, and the nav links to the field exist |
 | `template` | `templates/app.html` | smoke: page loads with no errors and key selectors exist |
 | `refined` | `demo/refined.html` | `wonkRefinedChecks`: palette contrast/persistence, grouped entry, inline drills, glyph lifecycle |
 | `studies` | `demo/review.html` | `wonkStudyChecks`: selected reading, editing and workspace interactions |
 | `study-baseline` | `demo/compare.html` | `wonkStudyChecks`: approved baseline contracts |
+| `studio` | `demo/studio.html` | `wonkStudioChecks`: the study prototypes of rounds 11-15 (knobs, data scope, fader banks, meters, 3D field picking, time strip) |
+| `field` | `demo/field.html` | `wonkFieldChecks`: option validation, picking in both modes, live mode switch, keyboard reading, flat and raised views, drag, legend repaint, time strip scrub and play, table recipe, lifecycle |
 
 the console path still works: serve the repo, open the page, and run
 `await wonkControlsChecks.run()` (or any global above); it returns
@@ -539,13 +560,16 @@ all galleries now request IBM Plex Mono. no code-section font override is needed
 
 | file | covers |
 |---|---|
+| [references/cheatsheet.md](references/cheatsheet.md) | one row per component: the class, the JS call, the section to read |
 | [references/pairs.md](references/pairs.md) | the five poster pairs, token roles, tuning rules |
 | [references/components.md](references/components.md) | copy-paste markup for every base component, JS API |
 | [references/hierarchy.md](references/hierarchy.md) | lead with the answer, detail behind a fold, plain copy |
-| [references/instruments.md](references/instruments.md) | knob, fader, bounded window, segmented selector, stepper |
+| [references/instruments.md](references/instruments.md) | knob, fader, channel strip, bounded window, segmented selector, stepper |
 | [references/data-tools.md](references/data-tools.md) | source channels, query state, filters, tables, selection, jobs |
 | [references/motion.md](references/motion.md) | eight one-shot effects, cancellation, reduced motion |
 | [references/code.md](references/code.md) | Prism vendoring, syntax highlighting, the JSON editor |
 | [references/charts.md](references/charts.md) | Observable Plot theming, validated palettes |
+| [references/field.md](references/field.md) | the 3D field (ridges, columns, flat), colour bands, the time strip |
+| [references/radio.md](references/radio.md) | the shuffle player and its dock, hosting a catalog in a public bucket, the real-audio scope, album art |
 | [references/adapters.md](references/adapters.md) | Tailwind, shadcn/Radix, vanilla wiring |
 | [references/easter-eggs.md](references/easter-eggs.md) | hidden things, microcopy voice |

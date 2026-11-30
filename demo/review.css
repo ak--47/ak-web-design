@@ -99,7 +99,6 @@
 }
 .review-footer { max-width: 1600px; margin: 0 auto; padding: 16px 28px 28px; color: var(--ak-ink-2); font: 12px/1.6 var(--ak-font-mono); }
 .review :is(h1, h2, h3, h4, p, dd, button) { overflow-wrap: anywhere; }
-@keyframes wonk-panel-enter { from { opacity: 0.35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1000px) {
   .round-grid { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
 }

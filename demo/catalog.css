@@ -15,6 +15,8 @@ body { margin: 0; }
 .demo-section > .wonk-table { display: block; overflow-x: auto; }
 .wonk-topbar { flex-wrap: wrap; }
 #code .demo-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+/* the rack holds three knobs, 96px each, in one row */
+#exotic .demo-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .demo-section { margin-bottom: var(--ak-s12); scroll-margin-top: var(--ak-s6); }
 .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--ak-s4); }
 .demo-row { display: flex; flex-wrap: wrap; gap: var(--ak-s3); align-items: center; }
@@ -83,3 +85,33 @@ body { margin: 0; }
 .event-log-entry.input summary { color: var(--ak-ink-3); }
 
 .wonk-json-editor { min-height: 8rem; }
+
+/* ---- hero: the "new in" line under the gallery buttons ---- */
+.demo-new { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-s2) var(--ak-s3); margin: var(--ak-s4) 0 0; }
+
+/* ---- field section: the same day twice, ridges beside columns.
+   The field's natural shape is about 1.3:1, so each panel keeps that
+   ratio and the two fill the row; they stack when a panel would be
+   narrower than 26rem. One time strip and one Flat / 3D switch sit
+   under both. Sizes only: the pack owns every colour. ---- */
+#field h3 { font-variant-numeric: tabular-nums; }
+#field .wonk-freshness > span:last-child { flex: 1 1 16rem; min-width: 0; } /* the long note wraps beside its badge, not under it */
+.demo-field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--ak-s4); margin-top: var(--ak-s4); }
+.demo-field-panel { margin: 0; min-width: 0; }
+.demo-field-panel figcaption { margin-bottom: var(--ak-s2); }
+.demo-field-panel .wonk-field-plot { height: auto; aspect-ratio: 1.3; min-height: 17.5rem; max-height: 33rem; }
+.demo-field-transport { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ak-s3) var(--ak-s6); }
+.demo-field-transport > .wonk-time { flex: 1 1 22rem; min-width: 0; }
+.demo-field-transport > .wonk-segmented { margin: 0; }
+.demo-field-note { max-width: 78ch; margin-top: var(--ak-s4); }
+
+/* ---- instruments section: the zones fader takes two grid columns
+   where the grid has them; the strip bank sits beside its notes. ---- */
+@media (min-width: 560px) { #instr-zones { grid-column: span 2; } }
+.demo-zones-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-s2) var(--ak-s3); margin: var(--ak-s3) 0 0; font-variant-numeric: tabular-nums; }
+.demo-strip-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ak-s6); }
+.demo-strip-layout > .wonk-strips { flex: 1 1 26rem; max-width: 34rem; min-width: 0; }
+.demo-strip-side { flex: 1 1 16rem; min-width: 0; }
+.demo-strip-side > * + * { margin-top: var(--ak-s3); }
+.demo-strip-side .wonk-segmented { margin-inline: 0; }
+#instr-strip-total { font-variant-numeric: tabular-nums; }

@@ -1,8 +1,8 @@
 /* ============================================================
-   WONK v0.5.0 · instrument controls · requires wonk-tokens.css + wonk.css
-   Precision inputs for data tools: fader, dual-input window, segmented
-   selector, stepper (the knob is fully styled by wonk.css). Load after
-   wonk.css.
+   WONK v0.6.0 · instrument controls · requires wonk-tokens.css + wonk.css
+   Precision inputs for data tools: fader, channel strip, dual-input
+   window, segmented selector, stepper (the knob is fully styled by
+   wonk.css). Load after wonk.css.
 
    Tokens only: every color/radius/duration here comes from
    wonk-tokens.css. No new hex values, no new easing curves.
@@ -30,11 +30,13 @@
   width: 100%;
 }
 .wonk-fader[disabled],
+.wonk-strip[disabled],
 .wonk-window[disabled],
 .wonk-segmented[disabled],
 .wonk-stepper[disabled] {
   opacity: 0.45;
 }
+.wonk-strip[disabled] *,
 .wonk-fader[disabled] *,
 .wonk-window[disabled] *,
 .wonk-segmented[disabled] *,
@@ -66,11 +68,39 @@
   min-width: 6rem;
   height: 44px;
 }
-.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)); }
-.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 32px; margin-top: -13px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: linear-gradient(to bottom, var(--ak-surface-2) 0 38%, var(--ak-hairline-strong) 38% 42%, var(--ak-surface-2) 42% 48%, var(--ak-a1-text) 48% 54%, var(--ak-surface-2) 54% 60%, var(--ak-hairline-strong) 60% 64%, var(--ak-surface-2) 64%); }
+/* grip: 26 x 34px outside, a 24 x 32px padding box inside. the three lines
+   use whole-pixel stops. --ak-hairline-strong is translucent, so the lines
+   sit over a solid --ak-surface-2 layer; without it the track shows through.
+   the track outline is an inset shadow, not a border: the grip travels the
+   content box, so a border would leave 1px of track showing past the grip
+   at min and max. the fill is inset 1px so it stays inside the outline.
+   the lines run across the direction of travel: the accent line in the
+   middle is the index, it marks the value. while the grip is held the
+   index doubles in width and the grip gets an accent border and a halo.
+   the fill is a ramp fixed to the track (--wonk-fader-ramp), uncovered up
+   to the value: quiet at the low end, full accent at the high end.
+   data-fill="zones" swaps the ramp for accent, amber, then the error
+   colour at --wonk-fader-warn (70%) and --wonk-fader-err (90%).
+   --wonk-fader-fill is set on the range by the script, so the track rules
+   must read it themselves: a custom property on the fieldset that wraps it
+   would resolve there, where it is unset, and the fill would stay empty. */
+.wonk-fader {
+  --wonk-fader-grip: linear-gradient(to right, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 11px, var(--ak-a1-text) 11px 13px, var(--ak-surface-2) 13px 16px, var(--ak-hairline-strong) 16px 17px, var(--ak-surface-2) 17px);
+  --wonk-fader-grip-held: linear-gradient(to right, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 10px, var(--ak-a1-text) 10px 14px, var(--ak-surface-2) 14px 16px, var(--ak-hairline-strong) 16px 17px, var(--ak-surface-2) 17px);
+  --wonk-fader-ramp: linear-gradient(to right, color-mix(in oklab, var(--ak-a1) 50%, var(--ak-ground)), var(--ak-a1));
+  --wonk-grip-halo: 0 0 0 4px color-mix(in srgb, var(--ak-a1) 24%, transparent);
+}
+.wonk-fader[data-fill="zones"] { --wonk-fader-ramp: linear-gradient(to right, var(--ak-a1) 0 var(--wonk-fader-warn, 70%), var(--ak-warn) var(--wonk-fader-warn, 70%) var(--wonk-fader-err, 90%), var(--ak-err) var(--wonk-fader-err, 90%)); }
+.wonk-fader .wonk-range:enabled, .wonk-strip .wonk-range:enabled { cursor: grab; }
+.wonk-fader .wonk-range:enabled:active, .wonk-strip .wonk-range:enabled:active { cursor: grabbing; }
+.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, transparent var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat, var(--wonk-fader-ramp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 26px; height: 34px; margin-top: -12px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
 .wonk-fader .wonk-range::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
-.wonk-fader .wonk-range::-moz-range-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)); }
-.wonk-fader .wonk-range::-moz-range-thumb { width: 24px; height: 32px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: linear-gradient(to bottom, var(--ak-surface-2) 0 48%, var(--ak-a1-text) 48% 54%, var(--ak-surface-2) 54%); }
+.wonk-fader .wonk-range:enabled:active::-webkit-slider-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-fader-grip-held) padding-box, var(--ak-surface-2); }
+.wonk-fader .wonk-range::-moz-range-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, transparent var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat, var(--wonk-fader-ramp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-fader .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 34px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
+.wonk-fader .wonk-range::-moz-range-thumb:hover { border-color: var(--ak-a1-text); }
+.wonk-fader .wonk-range:enabled:active::-moz-range-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-fader-grip-held) padding-box, var(--ak-surface-2); }
 .wonk-fader-exact {
   width: 7rem;
   flex: 0 0 auto;
@@ -97,6 +127,63 @@
   flex: 0 0 auto;
   color: var(--ak-ink-3);
 }
+
+/* ---- channel strip: upright fader + lamp meter ----
+   pixel geometry, do not change one number alone: 204px body - 24px grip =
+   180px of travel (the track outline is an inset shadow, so the grip covers
+   the track end at min and max). the meter is 20 lamps on a 9px pitch
+   (7px lamp + 2px gap) = 178px, with a 13px margin at each end. with
+   20 steps (for example 0 to 100 by 5) one step is 9px and the grip's
+   2px centre line lands in the gap above a lamp. the scale labels sit on
+   the grip's centre line at max, midpoint and min. */
+.wonk-strips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--ak-s3);
+}
+.wonk-strip {
+  --wonk-strip-grip: linear-gradient(to bottom, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 10px, var(--ak-a1-text) 10px 12px, var(--ak-surface-2) 12px 14px, var(--ak-hairline-strong) 14px 15px, var(--ak-surface-2) 15px);
+  --wonk-strip-grip-held: linear-gradient(to bottom, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 9px, var(--ak-a1-text) 9px 13px, var(--ak-surface-2) 13px 14px, var(--ak-hairline-strong) 14px 15px, var(--ak-surface-2) 15px);
+  --wonk-grip-halo: 0 0 0 4px color-mix(in srgb, var(--ak-a1) 24%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ak-s2);
+  min-width: 0;
+  margin: 0;
+  padding: 10px 6px 12px;
+  border: 1px solid var(--ak-hairline);
+  border-radius: var(--ak-radius);
+  background: var(--ak-ground);
+}
+.wonk-strip legend { padding: 0 6px; }
+.wonk-strip-body { display: flex; align-items: stretch; gap: 6px; height: 204px; }
+.wonk-strip-scale { position: relative; width: 28px; color: var(--ak-ink-3); font: 10px/12px var(--ak-font-mono); text-align: right; }
+.wonk-strip-scale span { position: absolute; right: 0; }
+.wonk-strip-scale span:nth-child(1) { top: 6px; }
+.wonk-strip-scale span:nth-child(2) { top: 96px; }
+.wonk-strip-scale span:nth-child(3) { top: 186px; }
+.wonk-strip .wonk-range { writing-mode: vertical-lr; direction: rtl; width: 44px; height: 100%; margin: 0; }
+.wonk-strip .wonk-range::-webkit-slider-runnable-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-strip .wonk-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 24px; margin: 0 0 0 -11px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-strip-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
+.wonk-strip .wonk-range::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
+.wonk-strip .wonk-range:enabled:active::-webkit-slider-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-strip-grip-held) padding-box, var(--ak-surface-2); }
+.wonk-strip .wonk-range::-moz-range-thumb:hover { border-color: var(--ak-a1-text); }
+.wonk-strip .wonk-range:enabled:active::-moz-range-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-strip-grip-held) padding-box, var(--ak-surface-2); }
+.wonk-strip .wonk-range::-moz-range-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-strip .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 24px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-strip-grip) padding-box, var(--ak-surface-2); }
+/* lamp meter: JS fills it; the first child is the bottom lamp */
+.wonk-strip-meter { display: flex; flex-direction: column-reverse; gap: 2px; width: 10px; margin: 13px 0; }
+.wonk-strip-meter i { display: block; height: 7px; border-radius: 1px; background: var(--ak-active); }
+/* shade (default): lit lamps get stronger toward the top */
+.wonk-strip-meter i.is-lit { background: color-mix(in oklab, var(--ak-a1) calc(40% + var(--p, 1) * 60%), var(--ak-ground)); }
+/* zones: accent, amber from data-warn, the error colour from data-err */
+.wonk-strip[data-meter="zones"] .wonk-strip-meter i.is-lit { background: var(--ak-a1); }
+.wonk-strip[data-meter="zones"] .wonk-strip-meter i.is-lit[data-zone="warn"] { background: var(--ak-warn); }
+.wonk-strip[data-meter="zones"] .wonk-strip-meter i.is-lit[data-zone="err"] { background: var(--ak-err); }
+.wonk-strip-exact { display: flex; align-items: center; gap: var(--ak-s1); }
+.wonk-strip .wonk-fader-exact { width: 4rem; text-align: center; }
+.wonk-strip-reading { margin: 0; color: var(--ak-ink-2); font: var(--ak-text-xs) var(--ak-font-mono); text-align: center; }
 
 /* ---- dual-input bounded window ---- */
 .wonk-window-row {

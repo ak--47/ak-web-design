@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.5.0 · wonk-controls.js · instrument controls pack for WONK data tools
+   WONK v0.6.0 · wonk-controls.js · instrument controls pack for WONK data tools
    Depends on wonk.js (loaded first) and wonk-controls.css.
    Dependency-free otherwise. Safe to load once per page.
 
@@ -48,6 +48,16 @@
     return fallback;
   }
 
+  // ---- grouped number input ----
+  // wonkControls.numberInput(input, { min, max, step }) is wonk.numberInput,
+  // the same function: it lives in wonk.js because the base knob's exact
+  // editor needs it on a page without this pack. Without wonk.js loaded
+  // first there is nothing to alias, so say so here, not at the first fader.
+  if (typeof window.wonk?.numberInput !== "function") {
+    throw new Error("wonk-controls.js: load wonk.js first (wonk.numberInput is missing)");
+  }
+  const numberInput = window.wonk.numberInput;
+
   // ---- fader ----
   // <fieldset class="wonk-fader" data-min data-max data-value data-step data-unit>
   //   <legend class="wonk-label">label</legend>
@@ -61,141 +71,8 @@
   // range updates the number, typing an exact number updates the range.
   // Fires native "input" (while moving) and "change" (on commit) on BOTH
   // inputs, same as any native range -- there is no custom event to learn.
-  function numberInput(input, { min = -Number.MAX_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER, step = 1 } = {}) {
-    if (!(input instanceof HTMLInputElement) || ![min, max, step].every(Number.isFinite) || min >= max || step <= 0) throw new TypeError("wonkControls.numberInput: valid input, bounds and positive step required");
-    if (input.wonkNumber) return input.wonkNumber;
-    const originalType = input.type;
-    const originalAttributes = new Map(["role", "inputmode", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "aria-invalid"].map((name) => [name, input.getAttribute(name)]));
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.setAttribute("role", "spinbutton");
-    input.setAttribute("aria-valuemin", String(min));
-    input.setAttribute("aria-valuemax", String(max));
-    const integers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-    function decimalText(number) {
-      const negative = number < 0;
-      const [coefficient, exponent = "0"] = Math.abs(number).toString().split("e");
-      const [whole, fraction = ""] = coefficient.split(".");
-      const digits = whole + fraction;
-      const point = whole.length + Number(exponent);
-      const text = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
-        : point >= digits.length ? digits + "0".repeat(point - digits.length)
-        : `${digits.slice(0, point)}.${digits.slice(point)}`;
-      return `${negative ? "-" : ""}${text}`;
-    }
-    const format = { format(number) {
-      const [whole, fraction] = decimalText(number).split(".");
-      return `${whole === "-0" ? "-0" : integers.format(BigInt(whole))}${fraction === undefined ? "" : `.${fraction}`}`;
-    } };
-    function addStep(number, movement) {
-      const left = decimalText(number);
-      const right = decimalText(movement);
-      const places = Math.max(left.split(".")[1]?.length || 0, right.split(".")[1]?.length || 0);
-      const scaled = (text) => {
-        const [whole, fraction = ""] = text.split(".");
-        return BigInt(whole + fraction.padEnd(places, "0"));
-      };
-      const sum = scaled(left) + scaled(right);
-      const digits = (sum < 0n ? -sum : sum).toString().padStart(places + 1, "0");
-      return Number(`${sum < 0n ? "-" : ""}${places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits}`);
-    }
-    const value = () => /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(input.value.trim()) ? Number(input.value.replaceAll(",", "")) : NaN;
-    function validate() {
-      const number = value();
-      const optionalEmpty = !input.required && input.value === "";
-      const error = optionalEmpty ? "" : !Number.isFinite(number) ? "Enter a number, such as 25,000."
-        : Math.abs(number) > Number.MAX_SAFE_INTEGER ? "This number is too large to represent exactly."
-        : number < min || number > max ? `Enter a value from ${format.format(min)} to ${format.format(max)}.` : "";
-      input.setCustomValidity(error);
-      input.setAttribute("aria-invalid", String(Boolean(error)));
-      if (!error && !optionalEmpty) {
-        input.setAttribute("aria-valuenow", String(number));
-        input.setAttribute("aria-valuetext", format.format(number));
-      } else {
-        input.removeAttribute("aria-valuenow");
-        input.removeAttribute("aria-valuetext");
-      }
-      return !error;
-    }
-    function paint(event) {
-      if (event?.isComposing) return;
-      const local = event?.inputType?.startsWith("delete") || (event?.inputType === "insertText" && event.data?.length === 1);
-      const raw = local ? input.value.replaceAll(",", "") : input.value;
-      const parseable = /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?$/.test(raw);
-      if (parseable && Math.abs(Number(raw.replaceAll(",", ""))) <= Number.MAX_SAFE_INTEGER) {
-        const caretUnits = input.value.slice(0, input.selectionStart).replaceAll(",", "").length;
-        const [integer, decimals] = raw.replaceAll(",", "").split(".");
-        input.value = `${integer === "-0" ? "-0" : integers.format(BigInt(integer))}${decimals === undefined ? "" : `.${decimals}`}`;
-        let caret = 0;
-        let units = 0;
-        while (caret < input.value.length && units < caretUnits) { if (input.value[caret] !== ",") units++; caret++; }
-        if (document.activeElement === input) input.setSelectionRange(caret, caret);
-      }
-      validate();
-    }
-    function keydown(event) {
-      const movement = { ArrowUp: step, ArrowDown: -step, PageUp: step * 10, PageDown: -step * 10 }[event.key];
-      if (movement === undefined || input.readOnly || input.matches(":disabled")) return;
-      event.preventDefault();
-      if (!validate() || !Number.isFinite(value())) return;
-      api.set(Math.max(min, Math.min(max, addStep(value(), movement))));
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    function beforeInput(event) {
-      if (input.readOnly || input.matches(":disabled") || input.selectionStart !== input.selectionEnd) return;
-      const position = input.selectionStart;
-      if (event.inputType === "deleteContentForward" && input.value[position] === ",") {
-        input.setSelectionRange(position, position + 2);
-      } else if (event.inputType === "deleteContentBackward" && input.value[position - 1] === ",") {
-        input.setSelectionRange(Math.max(0, position - 2), position);
-      }
-    }
-    const form = input.form;
-    let destroyed = false;
-    function reset(event) {
-      queueMicrotask(() => {
-        if (!event.defaultPrevented && !destroyed) paint();
-      });
-    }
-    const api = {
-      get value() { return value(); },
-      get valid() { return validate(); },
-      set(number) {
-        if (typeof number !== "number" || !Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER || number < min || number > max) throw new TypeError("wonkControls.numberInput.set: finite in-range number required");
-        input.value = format.format(number);
-        validate();
-      },
-      destroy() {
-        destroyed = true;
-        input.removeEventListener("input", paint);
-        input.removeEventListener("beforeinput", beforeInput);
-        form?.removeEventListener("reset", reset);
-        input.removeEventListener("compositionend", paint);
-        input.removeEventListener("change", validate);
-        input.removeEventListener("keydown", keydown);
-        const raw = Number.isFinite(value()) ? String(value()) : input.value;
-        input.type = originalType;
-        input.value = raw;
-        for (const [name, value] of originalAttributes) {
-          if (value === null) input.removeAttribute(name);
-          else input.setAttribute(name, value);
-        }
-        input.setCustomValidity("");
-        delete input.wonkNumber;
-      },
-    };
-    input.addEventListener("input", paint);
-    input.addEventListener("beforeinput", beforeInput);
-    form?.addEventListener("reset", reset);
-    input.addEventListener("compositionend", paint);
-    input.addEventListener("change", validate);
-    input.addEventListener("keydown", keydown);
-    input.wonkNumber = api;
-    paint();
-    return api;
-  }
-
+  // With data-grouped (or a type=text exact input) the exact field shows
+  // comma grouping through numberInput.
   function fader(el) {
     if (el.wonkFader) return el.wonkFader;
     const range = el.querySelector(".wonk-range, input[type=range]");
@@ -301,6 +178,107 @@
       },
     };
     el.wonkFader = api;
+    return api;
+  }
+
+  // ---- channel strip ----
+  // <fieldset class="wonk-strip" data-min data-max data-step data-value
+  //           data-meter="shade|zones" data-warn="0.7" data-err="0.9">
+  //   <legend class="wonk-label">label</legend>
+  //   <div class="wonk-strip-body">
+  //     <div class="wonk-strip-scale"></div>      optional: max, midpoint, min
+  //     <input type="range" class="wonk-range">
+  //     <div class="wonk-strip-meter"></div>      optional: 20 lamps
+  //   </div>
+  //   <div class="wonk-strip-exact">
+  //     <input type="number" class="wonk-fader-exact">
+  //     <span class="wonk-fader-unit"></span>
+  //   </div>
+  // </fieldset>
+  // An upright fader: the same wiring, events and exact entry as fader(),
+  // plus a lamp meter. The meter shows the strip's own value until
+  // meter(fraction) gives it a real reading from 0 to 1; meter(null)
+  // returns it to the value. Whole lamps only: any reading above zero
+  // lights one lamp. data-meter picks the lit colours and may change
+  // live: "shade" (default) gets stronger toward the top, "zones" turns
+  // amber from data-warn and red from data-err (fractions of the scale).
+  const STRIP_LAMPS = 20;
+  const STRIP_METERS = ["shade", "zones"];
+  function strip(el) {
+    if (el.wonkStrip) return el.wonkStrip;
+    const kind = el.dataset.meter ?? "shade";
+    if (!STRIP_METERS.includes(kind)) {
+      throw new Error(`wonkControls.strip: data-meter (${kind}) must be "shade" or "zones"`);
+    }
+    const warn = resolveNum(el.dataset.warn, null, 0.7, "wonkControls.strip data-warn");
+    const err = resolveNum(el.dataset.err, null, 0.9, "wonkControls.strip data-err");
+    if (!(warn > 0 && warn < err && err <= 1)) {
+      throw new Error(`wonkControls.strip: data-warn (${warn}) and data-err (${err}) must satisfy 0 < warn < err <= 1`);
+    }
+    const base = fader(el);
+    if (!base) return null;
+
+    const range = el.querySelector(".wonk-range, input[type=range]");
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const meterEl = el.querySelector(".wonk-strip-meter");
+    const scaleEl = el.querySelector(".wonk-strip-scale");
+    const lamps = [];
+    if (meterEl) {
+      meterEl.setAttribute("aria-hidden", "true");
+      meterEl.replaceChildren();
+      // the first child is the bottom lamp (the meter is column-reverse)
+      for (let i = 0; i < STRIP_LAMPS; i++) {
+        const lamp = document.createElement("i");
+        lamp.style.setProperty("--p", (i / (STRIP_LAMPS - 1)).toFixed(3));
+        lamp.dataset.zone = i >= Math.round(err * STRIP_LAMPS) ? "err" : i >= Math.round(warn * STRIP_LAMPS) ? "warn" : "ok";
+        meterEl.appendChild(lamp);
+        lamps.push(lamp);
+      }
+    }
+    if (scaleEl) {
+      scaleEl.setAttribute("aria-hidden", "true");
+      scaleEl.replaceChildren(...[max, (min + max) / 2, min].map((v) => {
+        const tick = document.createElement("span");
+        tick.textContent = window.wonk.fmt.compact(v, { digits: 1 });
+        return tick;
+      }));
+    }
+
+    let external = null;
+    const reading = () => external ?? (base.value - min) / (max - min);
+    const paint = () => {
+      const frac = reading();
+      const lit = frac > 0 ? Math.max(1, Math.round(frac * STRIP_LAMPS)) : 0;
+      lamps.forEach((lamp, i) => lamp.classList.toggle("is-lit", i < lit));
+    };
+    range.addEventListener("input", paint);
+    paint();
+
+    const api = {
+      get value() { return base.value; },
+      get draftValue() { return base.draftValue; },
+      get valid() { return base.valid; },
+      get reading() { return reading(); },
+      set(v) { base.set(v); paint(); },
+      meter(fraction) {
+        if (fraction !== null && (typeof fraction !== "number" || !Number.isFinite(fraction) || fraction < 0 || fraction > 1)) {
+          throw new Error(`wonkControls.strip.meter: fraction (${fraction}) must be a number from 0 to 1, or null to follow the value`);
+        }
+        external = fraction;
+        paint();
+      },
+      destroy() {
+        range.removeEventListener("input", paint);
+        base.destroy();
+        meterEl?.replaceChildren();
+        scaleEl?.replaceChildren();
+        delete el.wonkStrip;
+      },
+    };
+    // one handle under both names, so set() through either repaints the meter
+    el.wonkFader = api;
+    el.wonkStrip = api;
     return api;
   }
 
@@ -605,6 +583,7 @@
   // before doing anything).
   const SELECTORS = {
     fader: ".wonk-fader",
+    strip: ".wonk-strip",
     window: ".wonk-window",
     segmented: ".wonk-segmented",
     stepper: ".wonk-stepper",
@@ -612,6 +591,7 @@
 
   function wireOne(el) {
     if (el.matches?.(SELECTORS.fader)) return fader(el);
+    if (el.matches?.(SELECTORS.strip)) return strip(el);
     if (el.matches?.(SELECTORS.window)) return windowControl(el);
     if (el.matches?.(SELECTORS.segmented)) return segmented(el);
     if (el.matches?.(SELECTORS.stepper)) return stepper(el);
@@ -621,6 +601,7 @@
   function init(scope = document) {
     if (scope.nodeType === 1) wireOne(scope);
     scope.querySelectorAll(SELECTORS.fader).forEach(fader);
+    scope.querySelectorAll(SELECTORS.strip).forEach(strip);
     scope.querySelectorAll(SELECTORS.window).forEach(windowControl);
     scope.querySelectorAll(SELECTORS.segmented).forEach(segmented);
     scope.querySelectorAll(SELECTORS.stepper).forEach(stepper);
@@ -648,6 +629,7 @@
   function destroy(scope = document) {
     const all = scope.nodeType === 1 ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
     all.forEach((el) => {
+      el.wonkStrip?.destroy(); // also clears the strip's wonkFader alias
       el.wonkFader?.destroy();
       el.wonkWindow?.destroy();
       el.wonkSegmented?.destroy();
@@ -662,5 +644,5 @@
     init();
   }
 
-  window.wonkControls = { init, destroy, fader, numberInput, window: windowControl, segmented, stepper };
+  window.wonkControls = { init, destroy, fader, strip, numberInput, window: windowControl, segmented, stepper };
 })();

@@ -1,6 +1,7 @@
 /* Local fixture application. No backend or artificial telemetry. */
 (() => {
   "use strict";
+  wonk.theme.init(); // saved theme, else prefers-color-scheme; the toggle saves the choice
   const rows = [
     ["page_view", "web", 75, "accepted"], ["purchase", "server", 450, "accepted"],
     ["sign_up", "mobile", 200, "accepted"], ["purchase", "web", 800, "rejected"],

@@ -1,0 +1,124 @@
+/* ============================================================
+   WONK v0.6.0 · wonk-field.css · 3D field, time strip, legend, readout
+   Pairs with wonk-field.js. Requires wonk-tokens.css + wonk.css; load
+   after wonk.css.
+
+   Tokens only: every colour, radius, and space here comes from
+   wonk-tokens.css. No new hex values. The canvases read their
+   colours from the same tokens at draw time (wonk-field.js).
+   See references/field.md for markup and JS wiring.
+
+   The field's root class is .wonk-field-plot, not .wonk-field:
+   .wonk-field is the base form field in wonk.css.
+
+   Sizes a consumer can set on the host or any ancestor:
+     --wonk-field-height   the field's height (default clamp(340px, 33vw, 540px))
+     --wonk-time-height    the time strip's height (default 68px)
+   ============================================================ */
+
+/* ---- field: the host of wonkField.field(el, ...) ---- */
+.wonk-field-plot {
+  height: var(--wonk-field-height, clamp(340px, 33vw, 540px));
+  border: var(--ak-hairline-w) solid var(--ak-hairline);
+  border-radius: var(--ak-radius);
+  background: var(--ak-ground);
+  overflow: hidden;
+}
+/* pan-y: a vertical swipe still scrolls the page on touch screens */
+.wonk-field-plot canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.wonk-field-plot canvas:active { cursor: grabbing; }
+.wonk-field-plot canvas:focus-visible {
+  outline: 2px solid var(--ak-a1-text);
+  outline-offset: -2px;
+}
+
+/* ---- readout: the app writes the picked cell here (aria-live) ----
+   two lines of room, so a long line does not move the page */
+.wonk-field-readout {
+  min-height: 3em;
+  margin: var(--ak-s3) 0 0;
+  color: var(--ak-ink-2);
+  font: var(--ak-text-sm)/1.5 var(--ak-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- legend: the host of wonkField.legend(el, ...) ---- */
+.wonk-field-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ak-s1) var(--ak-s3);
+  margin-top: var(--ak-s2);
+  color: var(--ak-ink-2);
+  font: var(--ak-text-xs)/1.5 var(--ak-font-mono);
+}
+.wonk-field-legend-title { font-weight: 500; }
+.wonk-field-legend-item { white-space: nowrap; }
+.wonk-field-legend-item i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: calc(var(--ak-radius) / 2);
+  vertical-align: -1px;
+}
+
+/* ---- time strip: the host of wonkField.time(el, ...) ---- */
+.wonk-time {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ak-s3);
+  margin-top: var(--ak-s3);
+}
+.wonk-time-play { flex: 0 0 auto; min-width: 84px; }
+.wonk-time-strip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--wonk-time-height, 68px);
+  border: var(--ak-hairline-w) solid var(--ak-hairline);
+  border-radius: var(--ak-radius);
+  background: var(--ak-ground);
+}
+.wonk-time-strip canvas { display: block; width: 100%; height: 100%; }
+/* the native range sits over the canvas, invisible: it owns keyboard,
+   screen reader, and touch. its thumb is as wide as the drawn grip. */
+.wonk-time-range {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.wonk-time-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: var(--wonk-time-height, 68px);
+}
+.wonk-time-range::-moz-range-thumb {
+  width: 14px;
+  height: var(--wonk-time-height, 68px);
+  border: 0;
+}
+/* the range is invisible, so the strip shows its focus ring */
+.wonk-time-strip:has(.wonk-time-range:focus-visible) {
+  outline: 2px solid var(--ak-a1-text);
+  outline-offset: 2px;
+}
+@supports not selector(:has(*)) {
+  .wonk-time-strip:focus-within {
+    outline: 2px solid var(--ak-a1-text);
+    outline-offset: 2px;
+  }
+}
