@@ -38,6 +38,13 @@ and `wonk-controls.js` now needs the 0.6.0 `wonk.js`.
   `wonkField.bands` give the six colour bands. No library. The root class is
   `.wonk-field-plot`. field.md has the contract. The template has a field
   panel; it also loads the instruments pack for its two switches.
+- **Fader feel.** The horizontal fader's fill is now a ramp: quiet at the low
+  end, full accent at the high end. `data-fill="zones"` turns it amber at 70%
+  and red at 90% (`--wonk-fader-warn`, `--wonk-fader-err`). The grip lines now
+  run across the direction of travel, so the accent line marks the value.
+  A held grip (fader and strip) widens that line and gets an accent border
+  and a halo; the cursor is `grab` / `grabbing`. **This changes the look of
+  every `.wonk-fader`** with no edit in the app.
 - **Fader pixels.** The grip lines use whole-pixel stops over a solid base,
   so the track no longer shows through them, and they stop inside the grip's
   border. Firefox gets the same three-line grip. The track outline is an

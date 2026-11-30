@@ -169,8 +169,24 @@ calling `set()` asserts a value rather than drafting one. disable with
 
 ### Grouped exact entry and console geometry
 
-The fader uses an 8px track, a 24 x 32px rectangular grip, and a 44px input
-area. Keep its number field next to the range. Add `data-grouped` to opt into
+The fader uses a 10px track, a 26 x 34px rectangular grip, and a 44px input
+area. The three lines on the grip run across the direction of travel. The
+accent line in the middle is the index: it marks the value. While the grip is
+held the index doubles in width and the grip gets an accent border and a halo.
+The cursor is `grab`, then `grabbing`.
+
+The fill is a ramp fixed to the track and uncovered up to the value: quiet at
+the low end, full accent at the high end. Add `data-fill="zones"` when the high
+end means trouble (a quota, a budget, a rate limit): the fill turns amber at
+70% and the error colour at 90% of the track. Move the stops with
+`--wonk-fader-warn` and `--wonk-fader-err` on the fieldset. Say the state in
+words too; colour alone is not a status.
+
+```html
+<fieldset class="wonk-fader" data-fill="zones" style="--wonk-fader-warn: 60%" ...>
+```
+
+Keep its number field next to the range. Add `data-grouped` to opt into
 automatic comma grouping while preserving the numeric API:
 
 ```html
@@ -407,6 +423,12 @@ and the knob only attach listeners to their own elements, all collected
 normally once the subtree is dereferenced, but `destroy()` is still worth
 calling: it cancels an in-flight drag/edit and clears each control's
 cached handle, useful if you plan to re-wire the element later.
+
+to animate a subtree in and out, keep the order the gallery's lifecycle demo
+uses: `init(scope)`, then `wonkMotion.play(scope, "panel-enter")`. on the way
+out, `destroy(scope)` first, then `await wonkMotion.play(scope, "panel-exit")`,
+then remove the nodes. the handles are gone before the exit starts, so nothing
+can use a control that is leaving.
 
 ## selectors, for automated checks
 

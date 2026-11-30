@@ -1089,6 +1089,82 @@
     }
   });
 
+  // -- fader: fill ramp, zones, grab cursor, held grip --
+  check("fader: fill ramp by default, zones on data-fill, fill percent on the range, grab cursor", () => {
+    const FADER = (attrs) => `
+      <fieldset class="wonk-fader" data-min="0" data-max="200" data-step="10" data-value="50" ${attrs}>
+        <legend class="wonk-label">limit</legend>
+        <div class="wonk-fader-row"><input type="range" class="wonk-range"><input type="number" class="wonk-fader-exact"></div>
+      </fieldset>`;
+    const { host, cleanup } = withFixture(FADER("") + FADER('data-fill="zones"') + FADER('data-fill="zones" style="--wonk-fader-warn: 40%"') + FADER("disabled"));
+    try {
+      const [plain, zones, custom, off] = host.querySelectorAll(".wonk-fader");
+      [plain, zones, custom, off].forEach((el) => wonkControls.fader(el));
+      const ramp = (el) => getComputedStyle(el).getPropertyValue("--wonk-fader-ramp");
+      assert(ramp(plain).includes("color-mix") && !ramp(plain).includes("70%"), `the default ramp should be one colour-mix progression, got ${ramp(plain)}`);
+      assert(ramp(zones) !== ramp(plain) && ramp(zones).includes("70%") && ramp(zones).includes("90%"), `zones should switch at 70% and 90%, got ${ramp(zones)}`);
+      assert(ramp(custom).includes("40%") && !ramp(custom).includes("70%"), `--wonk-fader-warn should move the amber stop, got ${ramp(custom)}`);
+      const range = plain.querySelector(".wonk-range");
+      assert(range.style.getPropertyValue("--wonk-fader-fill") === "25%", `50 of 200 should fill 25%, got ${range.style.getPropertyValue("--wonk-fader-fill")}`);
+      range.value = "150";
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+      assert(range.style.getPropertyValue("--wonk-fader-fill") === "75%", "the fill percent follows the range");
+      assert(getComputedStyle(range).cursor === "grab", `an enabled range should show the grab cursor, got ${getComputedStyle(range).cursor}`);
+      assert(getComputedStyle(off.querySelector(".wonk-range")).cursor === "not-allowed", "a disabled fader keeps the not-allowed cursor");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("fader and strip: the stylesheet has a held-grip rule for WebKit and Firefox", () => {
+    const selectors = [];
+    for (const sheet of document.styleSheets) {
+      if (!sheet.href || !sheet.href.endsWith("wonk-controls.css")) continue;
+      for (const rule of sheet.cssRules) if (rule.selectorText) selectors.push(rule.selectorText);
+    }
+    assert(selectors.length > 0, "wonk-controls.css should be readable through the CSSOM");
+    for (const root of [".wonk-fader", ".wonk-strip"]) {
+      const held = selectors.find((s) => s.includes(root) && s.includes(":active::-webkit-slider-thumb"));
+      assert(held, `${root} should have a held-grip rule for ::-webkit-slider-thumb`);
+    }
+  });
+
+  // -- gallery: the lifecycle demo's enter and exit --
+  check("lifecycle demo: inject enters; destroy clears the handle at once, plays the exit, then empties", async () => {
+    const target = document.getElementById("inject-target");
+    const state = document.getElementById("inject-state");
+    const inject = document.getElementById("inject-btn");
+    const destroyBtn = document.getElementById("destroy-btn");
+    assert(target.children.length === 0, "the demo should start empty");
+    const settle = async (test, what) => {
+      const end = performance.now() + 2000;
+      while (!test()) {
+        if (performance.now() > end) throw new Error(`timed out: ${what}`);
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+    };
+    inject.click();
+    const wrap = target.firstElementChild;
+    const knobEl = wrap.querySelector("[data-wonk-knob]");
+    assert(!!knobEl.wonkKnob, "inject wires the knob");
+    assert(state.textContent === "wired: 1 knob", `state should say wired, got ${state.textContent}`);
+    assert(wonkMotion.prefersReduced() || wrap.classList.contains("wonk-anim-panel-enter"), "the injected block plays panel-enter");
+    inject.click();
+    assert(target.children.length === 1, "a second inject does nothing");
+    await settle(() => !wrap.classList.contains("wonk-anim-panel-enter"), "the entrance ends");
+    destroyBtn.click();
+    assert(!knobEl.wonkKnob, "destroy clears the handle before the exit plays");
+    assert(state.textContent === "destroyed: handles cleared", `state should say destroyed, got ${state.textContent}`);
+    assert(wonkMotion.prefersReduced() || (wrap.isConnected && wrap.classList.contains("wonk-anim-panel-exit")), "the block is still on screen, playing panel-exit");
+    destroyBtn.click();
+    await settle(() => target.children.length === 0, "the block is removed after the exit");
+    assert(state.textContent === "empty: nothing wired", `state should say empty, got ${state.textContent}`);
+    inject.click();
+    assert(target.children.length === 1 && !!target.querySelector("[data-wonk-knob]").wonkKnob, "inject works again after a destroy");
+    destroyBtn.click();
+    await settle(() => target.children.length === 0, "the second block is removed");
+  });
+
   // -- channel strip --
   const STRIP_HTML = (attrs = "") => `
     <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50" ${attrs}>

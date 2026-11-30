@@ -73,13 +73,34 @@
    sit over a solid --ak-surface-2 layer; without it the track shows through.
    the track outline is an inset shadow, not a border: the grip travels the
    content box, so a border would leave 1px of track showing past the grip
-   at min and max. the fill is inset 1px so it stays inside the outline. */
-.wonk-fader { --wonk-fader-grip: linear-gradient(to bottom, var(--ak-surface-2) 0 12px, var(--ak-hairline-strong) 12px 13px, var(--ak-surface-2) 13px 15px, var(--ak-a1-text) 15px 17px, var(--ak-surface-2) 17px 19px, var(--ak-hairline-strong) 19px 20px, var(--ak-surface-2) 20px); }
-.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
-.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 26px; height: 34px; margin-top: -12px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); }
+   at min and max. the fill is inset 1px so it stays inside the outline.
+   the lines run across the direction of travel: the accent line in the
+   middle is the index, it marks the value. while the grip is held the
+   index doubles in width and the grip gets an accent border and a halo.
+   the fill is a ramp fixed to the track (--wonk-fader-ramp), uncovered up
+   to the value: quiet at the low end, full accent at the high end.
+   data-fill="zones" swaps the ramp for accent, amber, then the error
+   colour at --wonk-fader-warn (70%) and --wonk-fader-err (90%).
+   --wonk-fader-fill is set on the range by the script, so the track rules
+   must read it themselves: a custom property on the fieldset that wraps it
+   would resolve there, where it is unset, and the fill would stay empty. */
+.wonk-fader {
+  --wonk-fader-grip: linear-gradient(to right, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 11px, var(--ak-a1-text) 11px 13px, var(--ak-surface-2) 13px 16px, var(--ak-hairline-strong) 16px 17px, var(--ak-surface-2) 17px);
+  --wonk-fader-grip-held: linear-gradient(to right, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 10px, var(--ak-a1-text) 10px 14px, var(--ak-surface-2) 14px 16px, var(--ak-hairline-strong) 16px 17px, var(--ak-surface-2) 17px);
+  --wonk-fader-ramp: linear-gradient(to right, color-mix(in oklab, var(--ak-a1) 50%, var(--ak-ground)), var(--ak-a1));
+  --wonk-grip-halo: 0 0 0 4px color-mix(in srgb, var(--ak-a1) 24%, transparent);
+}
+.wonk-fader[data-fill="zones"] { --wonk-fader-ramp: linear-gradient(to right, var(--ak-a1) 0 var(--wonk-fader-warn, 70%), var(--ak-warn) var(--wonk-fader-warn, 70%) var(--wonk-fader-err, 90%), var(--ak-err) var(--wonk-fader-err, 90%)); }
+.wonk-fader .wonk-range:enabled, .wonk-strip .wonk-range:enabled { cursor: grab; }
+.wonk-fader .wonk-range:enabled:active, .wonk-strip .wonk-range:enabled:active { cursor: grabbing; }
+.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, transparent var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat, var(--wonk-fader-ramp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 26px; height: 34px; margin-top: -12px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
 .wonk-fader .wonk-range::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
-.wonk-fader .wonk-range::-moz-range-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
-.wonk-fader .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 34px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); }
+.wonk-fader .wonk-range:enabled:active::-webkit-slider-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-fader-grip-held) padding-box, var(--ak-surface-2); }
+.wonk-fader .wonk-range::-moz-range-track { height: 10px; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, transparent var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat, var(--wonk-fader-ramp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.wonk-fader .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 34px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
+.wonk-fader .wonk-range::-moz-range-thumb:hover { border-color: var(--ak-a1-text); }
+.wonk-fader .wonk-range:enabled:active::-moz-range-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-fader-grip-held) padding-box, var(--ak-surface-2); }
 .wonk-fader-exact {
   width: 7rem;
   flex: 0 0 auto;
@@ -122,6 +143,8 @@
 }
 .wonk-strip {
   --wonk-strip-grip: linear-gradient(to bottom, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 10px, var(--ak-a1-text) 10px 12px, var(--ak-surface-2) 12px 14px, var(--ak-hairline-strong) 14px 15px, var(--ak-surface-2) 15px);
+  --wonk-strip-grip-held: linear-gradient(to bottom, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 9px, var(--ak-a1-text) 9px 13px, var(--ak-surface-2) 13px 14px, var(--ak-hairline-strong) 14px 15px, var(--ak-surface-2) 15px);
+  --wonk-grip-halo: 0 0 0 4px color-mix(in srgb, var(--ak-a1) 24%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,8 +165,11 @@
 .wonk-strip-scale span:nth-child(3) { top: 186px; }
 .wonk-strip .wonk-range { writing-mode: vertical-lr; direction: rtl; width: 44px; height: 100%; margin: 0; }
 .wonk-strip .wonk-range::-webkit-slider-runnable-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
-.wonk-strip .wonk-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 24px; margin: 0 0 0 -11px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-strip-grip) padding-box, var(--ak-surface-2); }
+.wonk-strip .wonk-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 24px; margin: 0 0 0 -11px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-strip-grip) padding-box, var(--ak-surface-2); transition: border-color var(--ak-t-fast) var(--ak-ease), box-shadow var(--ak-t-fast) var(--ak-ease); }
 .wonk-strip .wonk-range::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
+.wonk-strip .wonk-range:enabled:active::-webkit-slider-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-strip-grip-held) padding-box, var(--ak-surface-2); }
+.wonk-strip .wonk-range::-moz-range-thumb:hover { border-color: var(--ak-a1-text); }
+.wonk-strip .wonk-range:enabled:active::-moz-range-thumb { border-color: var(--ak-a1-text); box-shadow: var(--wonk-grip-halo); background: var(--wonk-strip-grip-held) padding-box, var(--ak-surface-2); }
 .wonk-strip .wonk-range::-moz-range-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
 .wonk-strip .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 24px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-strip-grip) padding-box, var(--ak-surface-2); }
 /* lamp meter: JS fills it; the first child is the bottom lamp */

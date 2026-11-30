@@ -11,9 +11,11 @@
 <link rel="stylesheet" href="../assets/wonk-tokens.css">
 <link rel="stylesheet" href="../assets/wonk.css">
 <link rel="stylesheet" href="../assets/wonk-controls.css">
+<link rel="stylesheet" href="../assets/wonk-motion.css">
 <link rel="stylesheet" href="../assets/wonk-code.css">
 <script defer src="../assets/wonk.js"></script>
 <script defer src="../assets/wonk-controls.js"></script>
+<script defer src="../assets/wonk-motion.js"></script>
 <script defer src="controls-checks.js"></script>
 <!-- code pack vendor: Prism 1.29.0, must load in this exact order
      (see ../references/code.md), deferred and before wonk-code.js. -->
@@ -148,7 +150,11 @@
   <section class="demo-section wonk-reveal" id="fader">
     <div class="wonk-label">02 &middot; fader</div>
     <h3>Native range, exact number alongside it</h3>
-    <p>The slider is a real <code>&lt;input type=range&gt;</code> under WONK styling. The number is always in sync, in both directions.</p>
+    <p>
+      The slider is a real <code>&lt;input type=range&gt;</code> under WONK styling. The number is always in sync, in both directions.
+      The fill gets stronger toward the high end, and the accent line on the grip marks the value. Hold the grip: the line widens and the grip lights.
+      The second fader uses <code>data-fill="zones"</code>: the fill turns amber at 70% and red at 90% of the track, for a value with a limit.
+    </p>
     <div class="demo-grid" style="grid-template-columns: 1fr">
       <fieldset class="wonk-fader" data-min="0" data-max="500" data-step="10" data-value="120">
         <legend class="wonk-label">p95 latency alert</legend>
@@ -156,6 +162,14 @@
           <input type="range" class="wonk-range">
           <input type="number" class="wonk-fader-exact">
           <span class="wonk-fader-unit">ms</span>
+        </div>
+      </fieldset>
+      <fieldset class="wonk-fader" id="fader-zones" data-fill="zones" data-grouped data-min="0" data-max="50000" data-step="1000" data-value="38000">
+        <legend class="wonk-label">daily export quota (fixture limit 50,000)</legend>
+        <div class="wonk-fader-row">
+          <input type="range" class="wonk-range">
+          <input type="text" class="wonk-fader-exact">
+          <span class="wonk-fader-unit">rows</span>
         </div>
       </fieldset>
     </div>
@@ -301,12 +315,16 @@
       idempotent per element). <code>wonkControls.destroy(scope)</code> clears each
       control's cached handle and removes the segmented selector's
       window-level resize listener before you discard the subtree. Try it:
+      the knob enters with the motion pack's <code>panel-enter</code>. On
+      destroy the handles go first, at once, then <code>panel-exit</code>
+      plays, then the nodes are removed.
     </p>
     <div class="demo-row">
       <button class="wonk-btn wonk-btn--primary" id="inject-btn">Inject a knob</button>
       <button class="wonk-btn wonk-btn--danger" id="destroy-btn">Destroy it</button>
     </div>
-    <div id="inject-target" class="wonk-card" style="margin-top:var(--ak-s4); min-height:120px"></div>
+    <div id="inject-target" class="wonk-card" style="margin-top:var(--ak-s4); min-height:15rem"></div>
+    <p class="wonk-label" id="inject-state" role="status" style="margin-top:var(--ak-s2)">empty: nothing wired</p>
   </section>
 
   <hr class="wonk-divider">
@@ -455,7 +473,11 @@ document.addEventListener("DOMContentLoaded", () => {
   stepperInput.addEventListener("change", () => stepperLog("change", { value: stepperInput.value }));
 
   // ---- lifecycle demo: inject + destroy ----
+  // the handles are destroyed at once; panel-exit is only the visual
+  // goodbye, so nothing can use a control that is on its way out.
   const injectTarget = document.getElementById("inject-target");
+  const injectState = document.getElementById("inject-state");
+  let leaving = false;
   document.getElementById("inject-btn").addEventListener("click", () => {
     if (injectTarget.children.length) return;
     const wrap = document.createElement("div");
@@ -465,10 +487,22 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
     injectTarget.appendChild(wrap);
     wonkControls.init(injectTarget); // wires the new knob directly, does not re-run wonk.init()
+    injectState.textContent = "wired: 1 knob";
+    wonkMotion.play(wrap, "panel-enter");
   });
-  document.getElementById("destroy-btn").addEventListener("click", () => {
-    wonkControls.destroy(injectTarget);
-    injectTarget.replaceChildren();
+  document.getElementById("destroy-btn").addEventListener("click", async () => {
+    const wrap = injectTarget.firstElementChild;
+    if (!wrap || leaving) return;
+    leaving = true;
+    try {
+      wonkControls.destroy(injectTarget);
+      injectState.textContent = "destroyed: handles cleared";
+      await wonkMotion.play(wrap, "panel-exit");
+    } finally {
+      injectTarget.replaceChildren();
+      injectState.textContent = "empty: nothing wired";
+      leaving = false;
+    }
   });
 
   // ---- reproducible checks (demo/controls-checks.js) ----
