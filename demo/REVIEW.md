@@ -16,6 +16,23 @@ including the new saved dice palette. the implementation and release review are
 tracked in [PR #1](https://github.com/ak--47/ak-web-design/pull/1).
 AK approved merging and shipping after the release review.
 
+## rounds 11-14: instruments, depth, time (open, 2026-11-30)
+
+[the instrument studies](studio.html) hold four undecided A/B rounds. they are
+prototypes in `demo/studio*.js` and `demo/studio.css`; no shipped asset changed.
+
+| round | A | B |
+|---|---|---|
+| 11 [knobs](studio.html#knobs) | arc ring, drag up or down, Shift for fine steps, pointer glides | lamp ring and knurled cap, drag around the cap, each step is a detent |
+| 12 [faders](studio.html#faders) | one long console fader per row, bar meter under it | upright channel strips, lamp meter beside each |
+| 13 [depth](studio.html#depth) | columns: one block per service and hour | ridges: one scope trace per service |
+| 14 [time](studio.html#time) | playback: one day of services, the field moves | time as depth: 60 daily ridges, the strip lights one |
+
+fixed in every round: answer first, grouped exact entry, the Flat / 3D switch,
+orthographic height on one scale, the error-rate bands, the time strip, and
+the same seeded fixture. the 3D field is a 2D canvas with no library.
+`npm test -- studio` runs 25 checks.
+
 ## review the chosen behavior together
 
 the stacked workspace puts the list above its inline inspector. selection stays

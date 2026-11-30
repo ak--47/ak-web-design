@@ -32,6 +32,7 @@ npm test                    # every check suite, headless
 | [radio](demo/radio.html) | shuffle player on a public GCS bucket, dock variant, browser checks |
 | [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, radio dock |
 | [refined components](demo/refined.html) | saved dice palettes, grouped console fader, inline drills, compact records, shared motion, large symbol shuffle |
+| [instrument studies](demo/studio.html) | prototypes only, rounds 11-14: two knobs, two fader banks, two 3D fields, two views of time. nothing here ships until chosen |
 
 all examples use labeled local fixtures. the workbench does not execute SQL or
 call a backend. the template loads the self-hosted fonts (`wonk-fonts.css`);
@@ -479,6 +480,7 @@ any failure or uncaught page error. the GitHub Pages deploy runs it first.
 | `refined` | `demo/refined.html` | `wonkRefinedChecks`: palette contrast/persistence, grouped entry, inline drills, glyph lifecycle |
 | `studies` | `demo/review.html` | `wonkStudyChecks`: selected reading, editing and workspace interactions |
 | `study-baseline` | `demo/compare.html` | `wonkStudyChecks`: approved baseline contracts |
+| `studio` | `demo/studio.html` | `wonkStudioChecks`: prototype knobs, data scope, fader banks, 3D field picking, time strip |
 
 the console path still works: serve the repo, open the page, and run
 `await wonkControlsChecks.run()` (or any global above); it returns
