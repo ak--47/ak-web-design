@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.5.0 · wonk-controls.js · instrument controls pack for WONK data tools
+   WONK v0.6.0 · wonk-controls.js · instrument controls pack for WONK data tools
    Depends on wonk.js (loaded first) and wonk-controls.css.
    Dependency-free otherwise. Safe to load once per page.
 
@@ -178,6 +178,107 @@
       },
     };
     el.wonkFader = api;
+    return api;
+  }
+
+  // ---- channel strip ----
+  // <fieldset class="wonk-strip" data-min data-max data-step data-value
+  //           data-meter="shade|zones" data-warn="0.7" data-err="0.9">
+  //   <legend class="wonk-label">label</legend>
+  //   <div class="wonk-strip-body">
+  //     <div class="wonk-strip-scale"></div>      optional: max, midpoint, min
+  //     <input type="range" class="wonk-range">
+  //     <div class="wonk-strip-meter"></div>      optional: 20 lamps
+  //   </div>
+  //   <div class="wonk-strip-exact">
+  //     <input type="number" class="wonk-fader-exact">
+  //     <span class="wonk-fader-unit"></span>
+  //   </div>
+  // </fieldset>
+  // An upright fader: the same wiring, events and exact entry as fader(),
+  // plus a lamp meter. The meter shows the strip's own value until
+  // meter(fraction) gives it a real reading from 0 to 1; meter(null)
+  // returns it to the value. Whole lamps only: any reading above zero
+  // lights one lamp. data-meter picks the lit colours and may change
+  // live: "shade" (default) gets stronger toward the top, "zones" turns
+  // amber from data-warn and red from data-err (fractions of the scale).
+  const STRIP_LAMPS = 20;
+  const STRIP_METERS = ["shade", "zones"];
+  function strip(el) {
+    if (el.wonkStrip) return el.wonkStrip;
+    const kind = el.dataset.meter ?? "shade";
+    if (!STRIP_METERS.includes(kind)) {
+      throw new Error(`wonkControls.strip: data-meter (${kind}) must be "shade" or "zones"`);
+    }
+    const warn = resolveNum(el.dataset.warn, null, 0.7, "wonkControls.strip data-warn");
+    const err = resolveNum(el.dataset.err, null, 0.9, "wonkControls.strip data-err");
+    if (!(warn > 0 && warn < err && err <= 1)) {
+      throw new Error(`wonkControls.strip: data-warn (${warn}) and data-err (${err}) must satisfy 0 < warn < err <= 1`);
+    }
+    const base = fader(el);
+    if (!base) return null;
+
+    const range = el.querySelector(".wonk-range, input[type=range]");
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const meterEl = el.querySelector(".wonk-strip-meter");
+    const scaleEl = el.querySelector(".wonk-strip-scale");
+    const lamps = [];
+    if (meterEl) {
+      meterEl.setAttribute("aria-hidden", "true");
+      meterEl.replaceChildren();
+      // the first child is the bottom lamp (the meter is column-reverse)
+      for (let i = 0; i < STRIP_LAMPS; i++) {
+        const lamp = document.createElement("i");
+        lamp.style.setProperty("--p", (i / (STRIP_LAMPS - 1)).toFixed(3));
+        lamp.dataset.zone = i >= Math.round(err * STRIP_LAMPS) ? "err" : i >= Math.round(warn * STRIP_LAMPS) ? "warn" : "ok";
+        meterEl.appendChild(lamp);
+        lamps.push(lamp);
+      }
+    }
+    if (scaleEl) {
+      scaleEl.setAttribute("aria-hidden", "true");
+      scaleEl.replaceChildren(...[max, (min + max) / 2, min].map((v) => {
+        const tick = document.createElement("span");
+        tick.textContent = window.wonk.fmt.compact(v, { digits: 1 });
+        return tick;
+      }));
+    }
+
+    let external = null;
+    const reading = () => external ?? (base.value - min) / (max - min);
+    const paint = () => {
+      const frac = reading();
+      const lit = frac > 0 ? Math.max(1, Math.round(frac * STRIP_LAMPS)) : 0;
+      lamps.forEach((lamp, i) => lamp.classList.toggle("is-lit", i < lit));
+    };
+    range.addEventListener("input", paint);
+    paint();
+
+    const api = {
+      get value() { return base.value; },
+      get draftValue() { return base.draftValue; },
+      get valid() { return base.valid; },
+      get reading() { return reading(); },
+      set(v) { base.set(v); paint(); },
+      meter(fraction) {
+        if (fraction !== null && (typeof fraction !== "number" || !Number.isFinite(fraction) || fraction < 0 || fraction > 1)) {
+          throw new Error(`wonkControls.strip.meter: fraction (${fraction}) must be a number from 0 to 1, or null to follow the value`);
+        }
+        external = fraction;
+        paint();
+      },
+      destroy() {
+        range.removeEventListener("input", paint);
+        base.destroy();
+        meterEl?.replaceChildren();
+        scaleEl?.replaceChildren();
+        delete el.wonkStrip;
+      },
+    };
+    // one handle under both names, so set() through either repaints the meter
+    el.wonkFader = api;
+    el.wonkStrip = api;
     return api;
   }
 
@@ -482,6 +583,7 @@
   // before doing anything).
   const SELECTORS = {
     fader: ".wonk-fader",
+    strip: ".wonk-strip",
     window: ".wonk-window",
     segmented: ".wonk-segmented",
     stepper: ".wonk-stepper",
@@ -489,6 +591,7 @@
 
   function wireOne(el) {
     if (el.matches?.(SELECTORS.fader)) return fader(el);
+    if (el.matches?.(SELECTORS.strip)) return strip(el);
     if (el.matches?.(SELECTORS.window)) return windowControl(el);
     if (el.matches?.(SELECTORS.segmented)) return segmented(el);
     if (el.matches?.(SELECTORS.stepper)) return stepper(el);
@@ -498,6 +601,7 @@
   function init(scope = document) {
     if (scope.nodeType === 1) wireOne(scope);
     scope.querySelectorAll(SELECTORS.fader).forEach(fader);
+    scope.querySelectorAll(SELECTORS.strip).forEach(strip);
     scope.querySelectorAll(SELECTORS.window).forEach(windowControl);
     scope.querySelectorAll(SELECTORS.segmented).forEach(segmented);
     scope.querySelectorAll(SELECTORS.stepper).forEach(stepper);
@@ -525,6 +629,7 @@
   function destroy(scope = document) {
     const all = scope.nodeType === 1 ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
     all.forEach((el) => {
+      el.wonkStrip?.destroy(); // also clears the strip's wonkFader alias
       el.wonkFader?.destroy();
       el.wonkWindow?.destroy();
       el.wonkSegmented?.destroy();
@@ -539,5 +644,5 @@
     init();
   }
 
-  window.wonkControls = { init, destroy, fader, numberInput, window: windowControl, segmented, stepper };
+  window.wonkControls = { init, destroy, fader, strip, numberInput, window: windowControl, segmented, stepper };
 })();

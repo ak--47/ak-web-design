@@ -1,6 +1,8 @@
 # 016 · Instruments, depth, and time (WONK 0.6.0)
 
-Status: IN PROGRESS. Branch `studio/instruments-depth-time`. Not pushed.
+Status: BUILT on branch `studio/instruments-depth-time`, stamped 0.6.0. Not
+pushed, not merged. Waiting for AK's review of the shipped pages and the open
+decisions at the end. Move this plan to `completed/` after the merge.
 
 AK's goal (2026-11-30): take WONK further in knobs, faders, charts, and data
 visualization. Keep the smooth, tactile feel of the scope. Add clean, useful
@@ -18,36 +20,38 @@ The studies live in `demo/studio.html` (`demo/studio*.js`, `demo/studio.css`).
 | 12 faders | B, upright channel strips | AK asked for shade options on the indicator and a "picture perfect" indicator. Round 15 answers this. |
 | 13 depth | B, ridges, preferred | AK likes both forms for context. Ship both. The template must include both. |
 | 14 time | A, playback, preferred | AK also likes B (time as depth). Ship both. |
-| 15 meters | OPEN | A solid, B shaded, C peak, D zones. AK may keep more than one as options. |
+| 15 meters | B shaded, and D zones | "B shaded feels right. I also like D, the amber to red is perfect." Shaded is the default; zones is `data-meter="zones"`. A and C stay in the study only. |
 | findings | approved | "recommendations are fine". FOUND 6 is the exception: AK said rounds 08-10 look fine, so `demo/review.css` keeps `letter-spacing: 0`. |
 
-"Indicator" was read as the lamp meter beside each strip. Confirm with AK if
-round 15 does not answer the request.
+"Indicator" was read as the lamp meter beside each strip. AK's round 15
+answer confirmed that reading.
 
-## Fixed geometry of the strip (verified at 1x and 2x, magnified)
+## Fixed geometry of the shipped strip (verified magnified at 1x)
 
-- Body 206px. Track border 1px each end. Grip 32 x 24px, `border-box`.
-  Travel 180px = 20 steps of 9px.
-- Lamp meter: 20 lamps, 10 x 7px, 2px gap, 9px pitch, 14px margin top and
+- Body 204px. Grip 32 x 24px, `border-box`. Travel 180px = 20 steps of 9px.
+- The track outline is an inset shadow, not a border. A border leaves 1px of
+  track showing past the grip at min and max.
+- Lamp meter: 20 lamps, 10 x 7px, 2px gap, 9px pitch, 13px margin top and
   bottom. Whole lamps only. Any value above zero lights one lamp.
 - The grip's 2px centre line lands in the gap above a lamp.
-- Grip lines use px stops over a solid `--ak-surface-2` base. The hairline
-  token is translucent; without the base, the track shows through.
-- Track fill needs `background-clip: padding-box`. Without it the gradient
-  repeats under the translucent border.
+- Grip lines use px stops, clipped to the padding box, over a solid
+  `--ak-surface-2` base. The hairline token is translucent; without the base
+  the track shows through, and without the clip the lines run under the border.
+- The study strip in `demo/studio.css` keeps the earlier 206px / bordered
+  geometry. The shipped strip is the reference.
 
 ## Promotion plan
 
 | ACT | Work | Status |
 |---|---|---|
-| ACT 1 | Knob v2 in the base (`wonk.knob`): arc look, 76px, 160px drag for the full range, Shift = 1/10 speed, double-click resets to `data-default`, pointer glide (off under reduced motion), grouped display and grouped exact entry. Move `numberInput` to `wonk.numberInput`; `wonkControls.numberInput` stays as the same function. Fixes FOUND 2, 3, 4, 8. | TODO (brief below) |
+| ACT 1 | Knob v2 in the base (`wonk.knob`): arc look, 76px, 160px drag for the full range, Shift = 1/10 speed, double-click resets to `data-default`, pointer glide (off under reduced motion), grouped display and grouped exact entry. Move `numberInput` to `wonk.numberInput`; `wonkControls.numberInput` stays as the same function. Fixes FOUND 2, 3, 4, 8. | DONE (`9043bf2`) |
 | ACT 2 | Field pack: `assets/wonk-field.js` + `assets/wonk-field.css`. `wonkField.field` (modes `ridge` and `columns`, switchable live, Flat / 3D), `wonkField.time` (time strip with Play), `wonkField.legend`, optional Show table. `references/field.md`, `demo/field.html`, `demo/field-checks.js`, suite `field`. | DONE (`10cfbcb`), AK has not reviewed it |
 | ACT 3 | Template: a field panel with Ridges / Columns, Flat / 3D, and the time strip. | DONE (`10cfbcb`), AK has not reviewed it |
-| ACT 4 | Strip in `wonk-controls`: `.wonk-strip` wired by `wonkControls.fader`, lamp meter with the shade option(s) AK picks in round 15. | blocked on round 15 |
-| ACT 5 | Fader pixel fixes in `wonk-controls.css`: px grip lines over a solid base, the same grip in Firefox (FOUND 5), `background-clip: padding-box` on the track (FOUND 9). | DONE (`6f1813d`), Firefox not checked |
-| ACT 6 | Base scope: size the canvas by `devicePixelRatio`, resize only when the size changes (FOUND 1). | DONE (`6f1813d`), not checked on a 2x screenshot |
-| ACT 7 | Release: `VERSION` 0.6.0 and every asset header, `wonk.version`, `--wonk-version`, CHANGELOG, SKILL.md rules, cheatsheet, README packs and suites, instruments.md. Full `npm test`. Dark and paper screenshots. | TODO |
-| ACT 8 | Move the study pages to the shipped APIs, or mark them as a record, as rounds 08-10 did. Update `demo/REVIEW.md`. | TODO |
+| ACT 4 | Strip in `wonk-controls`: `.wonk-strip` wired by `wonkControls.strip` (the fader's wiring plus a meter), `data-meter="shade\|zones"`, `meter(fraction)` for a real reading. | DONE (release commit) |
+| ACT 5 | Fader pixel fixes in `wonk-controls.css`: px grip lines over a solid base, the same grip in Firefox (FOUND 5), `background-clip: padding-box` on the track (FOUND 9). | DONE (`6f1813d` + release commit), Firefox not checked |
+| ACT 6 | Base scope: size the canvas by `devicePixelRatio`, resize only when the size changes (FOUND 1). | DONE (`6f1813d`), checked at 2x: 1888 x 236 backing for 944 x 118 CSS px |
+| ACT 7 | Release: `VERSION` 0.6.0 and every asset header, `wonk.version`, `--wonk-version`, CHANGELOG, SKILL.md rules, cheatsheet, README packs and suites, instruments.md. Full `npm test`. Dark and paper screenshots. | DONE on the branch (release commit). Not pushed or merged. |
+| ACT 8 | Move the study pages to the shipped APIs, or mark them as a record, as rounds 08-10 did. Update `demo/REVIEW.md`. | DONE: marked as a record |
 
 ## Notes on the field pack (ACT 2), for review
 
@@ -62,7 +66,19 @@ round 15 does not answer the request.
 - `npm run serve` lists six galleries and omits `refined`, `studio`, `field`.
 - `.wonk-fold > .body` caps content at 65ch, so a table in it is clipped.
 
-## ACT 1 brief (knob v2)
+## Notes on knob v2 (ACT 1), for review
+
+- The dial is 76px (was 56px) with a 96px minimum width. The `#exotic` grid
+  in `demo/catalog.css` got wider columns to fit three knobs.
+- A typed off-step value snaps on commit. The old native editor rejected it.
+- Left as found: `data-value=""` reads as 0; a mouse press shows the focus
+  ring; opening the editor widens a 96px knob by 8px; an invalid draft on
+  blur pulls focus back until fixed or Escape.
+- Found, not fixed: under reduced motion the base scope does not repaint on a
+  theme change. `demo/index.html`, `instruments.html` and `workbench.html`
+  never call `wonk.theme.init()`, so a saved theme is ignored there.
+
+## ACT 1 brief (knob v2), as given
 
 Keep the shipped contract: markup, `data-*`, throwing validation, idempotent
 wiring, the handle, `input` / `change`, `pointercancel` never commits, keys,
@@ -80,7 +96,9 @@ Check every page with a knob after the size change: `demo/index.html`,
 
 ## Open questions
 
-- QUES 1: Round 15 choice, one or several options.
+- QUES 1: answered. Round 15 = B shaded (default) and D zones (option).
+- QUES 4: Fit the field to the data so it fills a wide canvas, or keep the
+  full-height fit (see the field pack notes).
 - QUES 2: The data scope of round 11 (a scope that plots a real series with a
   threshold). Ship it in the field pack, or keep it as a study?
 - QUES 3: Time as depth in the template: a third "Days" form, or only in the
@@ -101,6 +119,10 @@ Check every page with a knob after the size change: `demo/index.html`,
   `f0077e7` studies, `6f1813d` round 15 + ACT 5 + ACT 6, `10cfbcb` field pack
   + template. `npm test`: 307 passed, 0 failed. Subagent delegation failed
   twice out of three tries (model not registered); ACT 1 was not started.
+- 2026-11-30, later: AK chose round 15 (B and D). `9043bf2` knob v2 (by a
+  subagent, re-tested here). Release commit: channel strip, track-end and
+  grip-border pixel fixes for strip and fader, docs, CHANGELOG, 0.6.0 stamp,
+  study pages marked as a record. `npm test`: 324 passed, 0 failed.
 
 ## Resume prompt for the next session
 
@@ -109,14 +131,13 @@ Check every page with a knob after the size change: `demo/index.html`,
 demo/REVIEW.md (rounds 11-15), and /memories/repo/design-preferences.md first.
 Work on branch studio/instruments-depth-time. Do not push or merge.
 
-1. Ask me for the round 15 choice (strip meter shades) if the plan still
-   lists it as OPEN. Then do ACT 4.
-2. Do ACT 1 from the brief in the plan. Then review ACT 2-3 with me in the
-   browser (demo/field.html and the template's #activity panel) against the
-   approved prototypes in demo/studio.html. Read "Notes on the field pack"
-   and raise the fit-to-data question.
-3. Do ACT 7 (release 0.6.0) and ACT 8 last. Run the full npm test.
-   Screenshot dark and paper. Report what you verified and what you did not.
-4. Answer QUES 2 and QUES 3 with me before you build them.
+1. Every ACT is built and stamped 0.6.0 on the branch. Review the shipped
+   pages with me in the browser against the approved prototypes in
+   demo/studio.html: demo/instruments.html (knob, channel strips),
+   demo/field.html, and the template's #activity panel.
+2. Read the two "Notes ... for review" sections. Ask me QUES 2, 3 and 4
+   before you build them.
+3. When I approve: run the full npm test, open a PR, and after the merge
+   move this plan to plans/completed/ and update plans/README.md.
 Keep the A/B habit: when a design choice is open, build both and let me pick.
 ```

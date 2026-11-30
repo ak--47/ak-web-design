@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.5.0 · wonk.js · behaviors for the WONK design system
+   WONK v0.6.0 · wonk.js · behaviors for the WONK design system
    Dependency-free. Safe to load once per page.
    Everything respects prefers-reduced-motion.
    ============================================================ */
@@ -2293,6 +2293,6 @@
     vu, knob, numberInput, scope: scopeWidget, glossary, tip, hint, foldAll, foldState, fmt,
     theme: { init: initTheme },
     palette: Object.freeze({ init: initPalette, roll: rollPalette, generate: generatePalette, mount: palettePicker, presets: Object.freeze([...PAIRS]) }),
-    drawer, version: "0.5.0",
+    drawer, version: "0.6.0",
   };
 })();

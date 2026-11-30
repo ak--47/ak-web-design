@@ -214,6 +214,70 @@ Delete/Backspace cross grouping separators. Native form reset restores grouping
 and validity on the next microtask, unless the reset was canceled. Call `valid`
 when setting `.value` programmatically without an input event, or use `set()`.
 
+## channel strip (`.wonk-strip`)
+
+an upright fader with a lamp meter, for a bank of related values: sampling
+rates per service, weights per source, budgets per team. one value alone
+still reads better as a fader row. put strips side by side in `.wonk-strips`.
+
+```html
+<div class="wonk-strips">
+  <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50">
+    <legend class="wonk-label">ingest</legend>
+    <div class="wonk-strip-body">
+      <div class="wonk-strip-scale"></div>
+      <input type="range" class="wonk-range" aria-label="ingest sampling rate, percent">
+      <div class="wonk-strip-meter"></div>
+    </div>
+    <div class="wonk-strip-exact">
+      <input type="number" class="wonk-fader-exact" aria-label="ingest sampling rate, exact percent">
+      <span class="wonk-fader-unit">%</span>
+    </div>
+    <p class="wonk-strip-reading">65.7K kept</p>
+  </fieldset>
+</div>
+```
+
+`wonkControls.strip(el)` wires it with the fader's own code, so bounds,
+native `input` / `change`, exact entry, `data-grouped`, invalid drafts and
+`<fieldset disabled>` all behave as the fader section says. it returns
+`{ value, draftValue, valid, reading, set(v), meter(fraction), destroy() }`,
+stored as `el.wonkStrip` and also as `el.wonkFader`. `.wonk-strip-scale` and
+`.wonk-strip-meter` are optional and filled by the script: the scale gets
+max, midpoint and min, the meter gets 20 lamps. both are `aria-hidden`.
+
+the meter shows the strip's own value until you give it a real reading:
+
+```js
+const strip = wonkControls.strip(el);
+strip.meter(kept / largestVolume); // a fraction from 0 to 1, a real number you computed
+strip.meter(null);                 // back to the strip's own value
+strip.meter(1.2);                  // throws
+```
+
+lamps are whole: a reading rounds to the nearest lamp, and anything above
+zero lights one. a meter is decoration for a number, never the number
+itself, so print the reading as text too (`.wonk-strip-reading`). never
+feed it invented activity.
+
+| attribute | meaning | default |
+|---|---|---|
+| `data-min` / `data-max` / `data-step` / `data-value` | as on the fader | `0` / `100` / `1` / midpoint |
+| `data-meter` | lit lamp colours: `shade` gets stronger toward the top, `zones` is accent, then amber, then the error colour | `shade` |
+| `data-warn` / `data-err` | `zones` only: where amber and red start, as fractions of the meter | `0.7` / `0.9` |
+
+`data-meter` may change live. `data-warn` and `data-err` are read once and
+must satisfy 0 < warn < err <= 1, a bad value throws. use `zones` only when
+the top of the scale means trouble (a quota, a budget, a rate limit), and
+say the state in words as well: colour alone is not a status.
+
+the geometry is exact on purpose. the body is 204px and the grip 24px, so
+travel is 180px. the meter is 20 lamps on a 9px pitch. with 20 steps (0 to
+100 by 5) each step moves the grip 9px and its centre line lands in the gap
+above a lamp. other step counts work, they just do not line up with lamps.
+change the body height, grip height, lamp pitch and meter margin together
+or not at all.
+
 ## bounded time/range window (`.wonk-window`)
 
 two plain inputs, `date`, `datetime-local`, or `number`, kept mutually
@@ -313,6 +377,7 @@ throws on a non-numeric `v` instead of defaulting to 0.
 | data tool need | instrument | why |
 |---|---|---|
 | a threshold that gates an alert or highlight | knob or fader | continuous, bounded, exact value matters |
+| the same kind of value for several things at once | channel strips | one upright fader each, meters comparable on one scale |
 | a lookback window, cohort date range, comparison period | bounded window | two ends, must stay ordered, one commit event |
 | chart granularity, view mode, aggregation function | segmented selector | small fixed set, one active at a time |
 | page size, row limit, retry count, decimal precision | stepper | small integers, +/- buttons |
@@ -327,7 +392,7 @@ wonkControls.init(someNewPanel);  // wire instruments inside injected DOM, also 
 wonkControls.destroy(somePanel);  // tear down every wired instrument inside (and including) somePanel
 ```
 
-`init(scope)` wires fader/window/segmented/stepper inside `scope`, plus
+`init(scope)` wires fader/strip/window/segmented/stepper inside `scope`, plus
 `scope` itself if it matches, plus any `[data-wonk-knob]` inside or as
 `scope` via `wonk.knob()` directly. it does not call the broader
 `wonk.init(scope)`, instruments and base behaviors stay separate. if the
@@ -349,6 +414,7 @@ cached handle, useful if you plan to re-wire the element later.
 |---|---|---|---|
 | knob | `[data-wonk-knob]` | `el.wonkKnob.value`, `aria-valuenow` on the `svg`, grouped text in `.val` | `set()` throws on non-finite input; `:invalid` on `input.val-edit` while a draft is open |
 | fader | `.wonk-fader` | `.wonk-range` (native `value`) | `.valid`, or `:invalid` on `.wonk-fader-exact` |
+| strip | `.wonk-strip` | `.wonk-range` (native `value`); lit lamps are `.wonk-strip-meter i.is-lit`, `el.wonkStrip.reading` is the fraction shown | `.valid`, or `:invalid` on `.wonk-fader-exact`; `meter()` throws outside 0 to 1 |
 | window | `.wonk-window` | the two inputs inside, in DOM order | `.valid`, or `:invalid` on either input |
 | segmented | `.wonk-segmented` | `input[type=radio]:checked` in `.wonk-segmented-track` | always valid, one option checked |
 | stepper | `.wonk-stepper` | `.wonk-stepper-input` (native `value`) | `.valid`, or `.checkValidity()` on the input |

@@ -1089,6 +1089,149 @@
     }
   });
 
+  // -- channel strip --
+  const STRIP_HTML = (attrs = "") => `
+    <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50" ${attrs}>
+      <legend class="wonk-label">ingest</legend>
+      <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range"><div class="wonk-strip-meter"></div></div>
+      <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact"><span class="wonk-fader-unit">%</span></div>
+    </fieldset>`;
+  const litCount = (el) => el.querySelectorAll(".wonk-strip-meter .is-lit").length;
+
+  check("strip: upright native range, 20 lamps on a 9px pitch, scale from the bounds", () => {
+    const { host, cleanup } = withFixture(STRIP_HTML());
+    try {
+      const el = host.querySelector(".wonk-strip");
+      const api = wonkControls.strip(el);
+      assert(api === el.wonkStrip && api === el.wonkFader, "one handle under el.wonkStrip and el.wonkFader");
+      assert(wonkControls.strip(el) === api, "wiring twice returns the same handle");
+      const range = el.querySelector(".wonk-range");
+      assert(getComputedStyle(range).writingMode === "vertical-lr", "the range is upright");
+      const box = range.getBoundingClientRect();
+      assert(box.height === 204 && box.width === 44, `range box should be 44 x 204, got ${box.width} x ${box.height}`);
+      const lamps = [...el.querySelectorAll(".wonk-strip-meter i")];
+      assert(lamps.length === 20, `20 lamps, got ${lamps.length}`);
+      const boxes = lamps.map((lamp) => lamp.getBoundingClientRect());
+      assert(boxes.every((b) => b.width === 10 && b.height === 7), "every lamp is 10 x 7px");
+      assert(boxes.slice(1).every((b, i) => boxes[i].top - b.top === 9), "lamps sit on a 9px pitch, bottom lamp first");
+      assert(boxes[0].bottom - boxes[19].top === 178 && boxes[19].top - box.top === 13, "the lamp column is 178px tall, 13px below the top of the body");
+      const scale = [...el.querySelectorAll(".wonk-strip-scale span")].map((s) => s.textContent);
+      assert(scale.join("|") === "100|50|0", `scale should read 100|50|0, got ${scale.join("|")}`);
+      assert(el.querySelector(".wonk-strip-meter").getAttribute("aria-hidden") === "true", "the meter is hidden from assistive tech");
+      assert(range.getAttribute("aria-label") === "ingest", "the range takes its label from the legend");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("strip: the meter follows the value, then a real reading, then the value again", () => {
+    const { host, cleanup } = withFixture(STRIP_HTML());
+    try {
+      const el = host.querySelector(".wonk-strip");
+      const api = wonkControls.strip(el);
+      const range = el.querySelector(".wonk-range");
+      assert(litCount(el) === 10, `50% lights 10 lamps, got ${litCount(el)}`);
+      range.value = "75";
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+      assert(litCount(el) === 15, `75% lights 15 lamps, got ${litCount(el)}`);
+      api.set(0);
+      assert(litCount(el) === 0, "zero lights no lamp");
+      el.wonkFader.set(100);
+      assert(litCount(el) === 20, "set() through the fader alias also repaints the meter");
+      api.meter(0.01);
+      assert(litCount(el) === 1 && api.reading === 0.01, "any reading above zero lights one lamp");
+      api.set(40);
+      assert(litCount(el) === 1, "with a reading set, the value no longer drives the meter");
+      api.meter(null);
+      assert(litCount(el) === 8 && api.reading === 0.4, "meter(null) returns to the value");
+      for (const bad of [1.2, -0.1, NaN, "0.5", undefined]) {
+        let threw = false;
+        try { api.meter(bad); } catch { threw = true; }
+        assert(threw, `meter(${String(bad)}) should throw`);
+      }
+      let threw = false;
+      try { api.set(NaN); } catch { threw = true; }
+      assert(threw, "set(NaN) should throw");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("strip: exact entry moves the range once; an out-of-range draft stays and commits nothing", () => {
+    const { host, cleanup } = withFixture(STRIP_HTML());
+    try {
+      const el = host.querySelector(".wonk-strip");
+      const api = wonkControls.strip(el);
+      const range = el.querySelector(".wonk-range");
+      const exact = el.querySelector(".wonk-fader-exact");
+      let changes = 0;
+      range.addEventListener("change", () => changes++);
+      exact.value = "35";
+      exact.dispatchEvent(new Event("change", { bubbles: true }));
+      assert(api.value === 35 && changes === 1 && litCount(el) === 7, `35 commits once and lights 7 lamps (value ${api.value}, changes ${changes}, lit ${litCount(el)})`);
+      exact.value = "250";
+      exact.dispatchEvent(new Event("change", { bubbles: true }));
+      assert(api.value === 35 && changes === 1, "an out-of-range draft commits nothing");
+      assert(exact.value === "250" && api.valid === false, "the invalid draft stays as typed");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("strip: shade gives 20 strengths; zones follow data-warn and data-err and switch live", () => {
+    const { host, cleanup } = withFixture(STRIP_HTML() + STRIP_HTML('data-meter="zones" data-warn="0.5" data-err="0.8"'));
+    try {
+      const [shade, zones] = host.querySelectorAll(".wonk-strip");
+      wonkControls.strip(shade).set(100);
+      wonkControls.strip(zones).set(100);
+      const colors = (el) => [...el.querySelectorAll(".wonk-strip-meter i")].map((lamp) => getComputedStyle(lamp).backgroundColor);
+      assert(new Set(colors(shade)).size === 20, `shade should give 20 distinct lamp colours, got ${new Set(colors(shade)).size}`);
+      const zoneOf = [...zones.querySelectorAll(".wonk-strip-meter i")].map((lamp) => lamp.dataset.zone);
+      assert(zoneOf.filter((z) => z === "ok").length === 10 && zoneOf.filter((z) => z === "warn").length === 6 && zoneOf.filter((z) => z === "err").length === 4, `zones should split 10 / 6 / 4, got ${zoneOf.join(",")}`);
+      assert(new Set(colors(zones)).size === 3, `zones should give 3 lamp colours, got ${new Set(colors(zones)).size}`);
+      shade.dataset.meter = "zones";
+      assert(new Set(colors(shade)).size === 3, "data-meter switches live");
+      const top = getComputedStyle(shade.querySelector(".wonk-strip-meter i:last-child")).backgroundColor;
+      const probe = document.createElement("span");
+      probe.style.background = "var(--ak-err)";
+      host.appendChild(probe);
+      assert(top === getComputedStyle(probe).backgroundColor, "the top zone is the error colour");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("strip: bad config throws before wiring; init and destroy cover the strip", () => {
+    for (const attrs of ['data-meter="peak"', 'data-warn="0.9" data-err="0.7"', 'data-warn="x"', 'data-err="1.5"']) {
+      const { host, cleanup } = withFixture(STRIP_HTML(attrs));
+      try {
+        const el = host.querySelector(".wonk-strip");
+        let threw = false;
+        try { wonkControls.strip(el); } catch { threw = true; }
+        assert(threw, `${attrs} should throw`);
+        assert(!el.wonkStrip && !el.wonkFader, `${attrs} should leave the strip unwired`);
+      } finally {
+        cleanup();
+      }
+    }
+    const { host, cleanup } = withFixture(`<div class="scope">${STRIP_HTML()}</div>`);
+    try {
+      const scope = host.querySelector(".scope");
+      const el = scope.querySelector(".wonk-strip");
+      wonkControls.init(scope);
+      assert(!!el.wonkStrip, "init(scope) wires a strip");
+      wonkControls.destroy(scope);
+      assert(!el.wonkStrip && !el.wonkFader, "destroy(scope) clears both handles");
+      assert(el.querySelectorAll(".wonk-strip-meter i, .wonk-strip-scale span").length === 0, "destroy removes the lamps and scale");
+      const range = el.querySelector(".wonk-range");
+      range.value = "90";
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+      assert(el.querySelector(".wonk-fader-exact").value === "50", "after destroy the range no longer drives the exact input");
+    } finally {
+      cleanup();
+    }
+  });
+
   // ---- runner ----
   async function run() {
     const results = [];

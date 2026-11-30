@@ -27,14 +27,14 @@ npm test                    # every check suite, headless
 | gallery | what works |
 |---|---|
 | [base components](demo/index.html) | typography, poster pairs, forms, charts, code + json editor, overlays, decorative widgets |
-| [instruments](demo/instruments.html) | precision knobs, fader, bounded window, segmented selector, stepper, lifecycle checks |
+| [instruments](demo/instruments.html) | precision knobs, fader, channel strips with lamp meters, bounded window, segmented selector, stepper, lifecycle checks |
 | [data workbench](demo/workbench.html) | source meters, draft query controls, applied filters, sorting, selection, JSON download, record inspector |
 | [motion](demo/motion.html) | eight replayable state-change effects and browser checks |
 | [radio](demo/radio.html) | shuffle player on a public GCS bucket, dock variant, browser checks |
 | [field and time](demo/field.html) | a 3D field as ridges or columns, flat or raised, with a legend, a readout, a table fold, and a time strip that plays through days; time as depth with one ridge per day; browser checks |
 | [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, 3D field with a time strip, radio dock |
 | [refined components](demo/refined.html) | saved dice palettes, grouped console fader, inline drills, compact records, shared motion, large symbol shuffle |
-| [instrument studies](demo/studio.html) | prototypes only, rounds 11-14: two knobs, two fader banks, two 3D fields, two views of time. nothing here ships until chosen |
+| [instrument studies](demo/studio.html) | the record of A/B rounds 11-15: knobs, fader banks, 3D fields, views of time, meter shades. the chosen designs ship in 0.6.0; these pages keep the alternatives |
 
 all examples use labeled local fixtures. the workbench does not execute SQL or
 call a backend. the template loads the self-hosted fonts (`wonk-fonts.css`);
@@ -113,7 +113,7 @@ const SKILL = path.join(os.homedir(), ".agents/skills/ak-web-design/assets");
 const LOCAL = path.resolve("public/wonk");
 const FILES = ["wonk-fonts.css", "wonk-tokens.css", "wonk.css", "wonk.js"];
 
-const PINNED = "0.5.0"; // the WONK version this app vendors
+const PINNED = "0.6.0"; // the WONK version this app vendors
 
 test("vendored WONK files match the skill",
   { skip: !existsSync(SKILL) && `no skill checkout at ${SKILL} (CI): drift not checked` },
@@ -313,7 +313,7 @@ choosing and tuning a pair, the semantic tokens, and the chart series: see
 | disclosure | `.wonk-fold`, `.wonk-card--fold`, `.wonk-row-toggle`, `.wonk-more`, `.wonk-fold-all`, `data-fold-key`, `wonk.foldAll()` | `#disclosure` | components.md, hierarchy.md |
 | live/loading | `.wonk-dot--live`, `.wonk-spectrum`, `.wonk-skeleton`, `.wonk-divider--live`, `.wonk-empty` | `#live` | components.md |
 | exotic | VU meter, precision knob, oscilloscope | `#exotic` | components.md |
-| instruments | knob, fader, bounded window, segmented selector, stepper | `demo/instruments.html` | instruments.md |
+| instruments | knob, fader, channel strip, bounded window, segmented selector, stepper | `demo/instruments.html` | instruments.md |
 | data tools | channel bank, toolbar, filters, records table and drill-down (`wonkData`), inspector, jobs | `demo/workbench.html`, `#drill` | data-tools.md |
 | motion | eight one-shot effects | `demo/motion.html` | motion.md |
 | code + json | syntax highlighting, JSON editor | `#code` | code.md |
@@ -485,7 +485,7 @@ any failure or uncaught page error. the GitHub Pages deploy runs it first.
 | `refined` | `demo/refined.html` | `wonkRefinedChecks`: palette contrast/persistence, grouped entry, inline drills, glyph lifecycle |
 | `studies` | `demo/review.html` | `wonkStudyChecks`: selected reading, editing and workspace interactions |
 | `study-baseline` | `demo/compare.html` | `wonkStudyChecks`: approved baseline contracts |
-| `studio` | `demo/studio.html` | `wonkStudioChecks`: prototype knobs, data scope, fader banks, 3D field picking, time strip |
+| `studio` | `demo/studio.html` | `wonkStudioChecks`: the study prototypes of rounds 11-15 (knobs, data scope, fader banks, meters, 3D field picking, time strip) |
 | `field` | `demo/field.html` | `wonkFieldChecks`: option validation, picking in both modes, live mode switch, keyboard reading, flat and raised views, drag, legend repaint, time strip scrub and play, table recipe, lifecycle |
 
 the console path still works: serve the repo, open the page, and run
@@ -550,7 +550,7 @@ all galleries now request IBM Plex Mono. no code-section font override is needed
 | [references/pairs.md](references/pairs.md) | the five poster pairs, token roles, tuning rules |
 | [references/components.md](references/components.md) | copy-paste markup for every base component, JS API |
 | [references/hierarchy.md](references/hierarchy.md) | lead with the answer, detail behind a fold, plain copy |
-| [references/instruments.md](references/instruments.md) | knob, fader, bounded window, segmented selector, stepper |
+| [references/instruments.md](references/instruments.md) | knob, fader, channel strip, bounded window, segmented selector, stepper |
 | [references/data-tools.md](references/data-tools.md) | source channels, query state, filters, tables, selection, jobs |
 | [references/motion.md](references/motion.md) | eight one-shot effects, cancellation, reduced motion |
 | [references/code.md](references/code.md) | Prism vendoring, syntax highlighting, the JSON editor |

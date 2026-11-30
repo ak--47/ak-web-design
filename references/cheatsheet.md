@@ -50,6 +50,7 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | JSON editor | `.wonk-json-editor` | `wonkCode.jsonEditor(el)` | [code.md § markup](code.md#markup-contract) |
 | knob | `[data-wonk-knob]` (`.wonk-knob`), optional `data-default` | `wonk.knob(el)` | [instruments.md](instruments.md#knob-assetswonkjs--assetswonkcss) |
 | fader, range window, segmented, stepper | `.wonk-fader`, `.wonk-window`, `.wonk-segmented`, `.wonk-stepper` | `wonkControls.init(scope)` / `.destroy(scope)` | [instruments.md](instruments.md) |
+| channel strip (upright fader + lamp meter) | `.wonk-strips` > `.wonk-strip`, `data-meter="shade\|zones"` | `wonkControls.strip(el)`, `.meter(fraction)` | [instruments.md](instruments.md#channel-strip-wonk-strip) |
 | one-shot state-change effect | — | `wonkMotion.play(el, name)` / `.cancel(el)` | [motion.md](motion.md) |
 | radio player or dock | `.wonk-radio` + `data-wonk-radio`, `.wonk-radio--dock` | auto (`wonkRadio.mount(el, opts)`) | [radio.md](radio.md) |
 | hidden easter egg | `data-wonk-secret`, `data-wonk-glyph` | auto | [easter-eggs.md](easter-eggs.md) |

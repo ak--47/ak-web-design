@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.5.0 · wonk-field.js · a 3D field and a time strip, on a 2D canvas
+   WONK v0.6.0 · wonk-field.js · a 3D field and a time strip, on a 2D canvas
    window.wonkField (frozen): field, time, legend, bands.
 
    No library. Needs wonk-tokens.css, wonk.css, wonk-field.css, and

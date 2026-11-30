@@ -22,7 +22,11 @@ AK approved merging and shipping after the release review.
 `demo/studio*.js` and `demo/studio.css`. AK chose: **11 A** (arc knob),
 **12 B** (channel strips), **13 B preferred, ship both** (ridges and columns,
 both in the template), **14 A preferred, ship both** (playback and time as
-depth). round 15 is open. promotion is tracked in
+depth), **15 B and D** (shaded meter by default, zones as an option). the
+chosen designs are built as WONK 0.6.0: the arc knob and the
+[channel strips](instruments.html#strip) in the instruments gallery, and the
+[field pack](field.html). the study pages stay as the record of the
+alternatives. status and open questions are in
 [plan 016](../plans/016-instruments-depth-time.md).
 
 | round | A | B |
@@ -34,8 +38,8 @@ depth). round 15 is open. promotion is tracked in
 
 round 15, [meters](studio.html#meters), has four candidates for the strip's
 lamp meter: A solid, B shaded, C peak, D zones. AK asked for shade options and
-a pixel-exact indicator. the strip now uses whole lamps on a 9px grid that
-matches the fader's 9px step.
+a pixel-exact indicator. the strip uses whole lamps on a 9px grid that
+matches the fader's 9px step. AK chose B and D.
 
 fixed in every round: answer first, grouped exact entry, the Flat / 3D switch,
 orthographic height on one scale, the error-rate bands, the time strip, and

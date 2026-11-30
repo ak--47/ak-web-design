@@ -5,6 +5,51 @@ This file is the upgrade guide for apps that vendor a copy of `assets/`.
 `--wonk-version` token always carry the same number; `npm test` fails when
 they differ.
 
+## 0.6.0 (2026-11-30)
+
+Copy the complete `assets/` folder and update the consuming app's version pin.
+The choices from design rounds 11-15 are now reusable. Two things change on
+upgrade without any edit in the app: the knob looks different and is larger,
+and `wonk-controls.js` now needs the 0.6.0 `wonk.js`.
+
+- **Knob v2.** `wonk.knob` is now an arc dial: a 270 degree track, an accent
+  arc for the value, and a tick at the default. The markup, events, handle
+  and keyboard are unchanged. New: 160px of drag covers the range (it was
+  100px), Shift drags at one tenth speed, double-click resets to
+  `data-default` (else the starting value), the pointer glides (not under
+  reduced motion), the number shows comma grouping, and the exact editor is a
+  grouped text field. **Check layouts:** the dial is 76px (it was 56px) and
+  the knob has a 96px minimum width. The unit is lower-case. A typed off-step
+  value now snaps on commit; before, it was rejected.
+- **`wonk.numberInput`.** The grouped number adapter moved into `wonk.js`.
+  `wonkControls.numberInput` is the same function. Its error messages now
+  start with `wonk.numberInput:`. `wonk-controls.js` throws on load when
+  `wonk.numberInput` is missing: do not mix it with an older `wonk.js`.
+- **Channel strip.** `.wonk-strip`, wired by `wonkControls.strip(el)` and
+  `wonkControls.init`, is an upright fader with a 20-lamp meter. The meter
+  shows the value, or a real reading through `handle.meter(fraction)`.
+  `data-meter="shade"` (default) gets stronger toward the top;
+  `data-meter="zones"` turns amber, then red, at `data-warn` and `data-err`.
+  `.wonk-strips` lays a bank out. instruments.md § channel strip.
+- **Field pack (new).** `wonk-field.css` + `wonk-field.js`:
+  `wonkField.field` draws a value over two dimensions as ridges or columns on
+  a 2D canvas, flat or raised, with drag to turn and keyboard cell reading;
+  `wonkField.time` is a time strip with Play; `wonkField.legend` and
+  `wonkField.bands` give the six colour bands. No library. The root class is
+  `.wonk-field-plot`. field.md has the contract. The template has a field
+  panel; it also loads the instruments pack for its two switches.
+- **Fader pixels.** The grip lines use whole-pixel stops over a solid base,
+  so the track no longer shows through them, and they stop inside the grip's
+  border. Firefox gets the same three-line grip. The track outline is an
+  inset shadow, so the grip covers the track end at min and max. Outer sizes
+  are unchanged (10px track, 26 x 34px grip).
+- **Sharp scope.** `[data-wonk-scope]` sizes its canvas by
+  `devicePixelRatio` and resizes only when its size changes.
+- **Cleanup.** Duplicate `.wonk-knob` rules merged in `wonk.css`.
+
+The six band colours of the field pack and the strip's `zones` are not
+validated for colour-blind contrast; always pair them with text.
+
 ## 0.5.0 (2026-11-13)
 
 Copy the complete `assets/` folder and update the consuming app's version pin.

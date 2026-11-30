@@ -163,6 +163,47 @@
       <div class="wonk-label" style="margin-bottom:var(--ak-s2)">event log &middot; p95 fader</div>
       <div class="event-log" id="fader-log"></div>
     </div>
+
+    <h3 style="margin-top:var(--ak-s8)" id="strip">Channel strips, for a bank of related values</h3>
+    <p>
+      The same fader, upright, with a lamp meter beside it. Here each meter shows a real reading:
+      the events that service keeps per day at its sampling rate, on one scale for all four (fixture volumes).
+      Raise ingest to 100 to light every lamp. The meter has two looks, shaded and zones.
+    </p>
+    <fieldset class="wonk-segmented" id="strip-meter-kind">
+      <legend class="wonk-label">meter</legend>
+      <div class="wonk-segmented-track">
+        <label><input type="radio" name="strip-meter-kind" value="shade" checked><span>shaded</span></label>
+        <label><input type="radio" name="strip-meter-kind" value="zones"><span>zones</span></label>
+      </div>
+    </fieldset>
+    <p id="strip-total" style="margin:var(--ak-s3) 0"></p>
+    <div class="wonk-strips" id="strip-bank" style="max-width:36rem">
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50" data-volume="131400">
+        <legend class="wonk-label">ingest</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="ingest sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="ingest sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="100" data-volume="86300">
+        <legend class="wonk-label">query</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="query sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="query sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="60" data-volume="49500">
+        <legend class="wonk-label">search</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="search sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="search sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+      <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="25" data-volume="23800">
+        <legend class="wonk-label">export</legend>
+        <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="export sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+        <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="export sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+        <p class="wonk-strip-reading"></p>
+      </fieldset>
+    </div>
   </section>
 
   <hr class="wonk-rule">
@@ -374,13 +415,36 @@ document.addEventListener("DOMContentLoaded", () => {
   faderRange.addEventListener("input", () => faderLog("input", { value: faderRange.value }));
   faderRange.addEventListener("change", () => faderLog("change", { value: faderRange.value }));
 
+  // ---- channel strips: each meter reads events kept, on one scale ----
+  const stripBank = document.getElementById("strip-bank");
+  const strips = [...stripBank.querySelectorAll(".wonk-strip")].map((el) => ({
+    el, handle: wonkControls.strip(el), volume: Number(el.dataset.volume), text: el.querySelector(".wonk-strip-reading"),
+  }));
+  const stripTop = Math.max(...strips.map((s) => s.volume));
+  const syncStrips = () => {
+    let total = 0;
+    for (const s of strips) {
+      const kept = Math.round((s.volume * s.handle.value) / 100);
+      total += kept;
+      s.handle.meter(kept / stripTop);
+      s.text.textContent = `${wonk.fmt.compact(kept, { digits: 1 })} kept`;
+    }
+    document.getElementById("strip-total").textContent =
+      `${wonk.fmt.num(total)} of ${wonk.fmt.num(strips.reduce((sum, s) => sum + s.volume, 0))} events kept per day.`;
+  };
+  stripBank.addEventListener("input", syncStrips);
+  syncStrips();
+  document.getElementById("strip-meter-kind").addEventListener("change", (e) => {
+    strips.forEach((s) => { s.el.dataset.meter = e.target.value; });
+  });
+
   // ---- window log ----
   const windowEl = document.querySelector(".wonk-window");
   const windowLog = logTo("window-log", "comparison window");
   windowEl.addEventListener("change", (e) => windowLog("change", e.detail));
 
   // ---- segmented log ----
-  const segmentedEl = document.querySelector(".wonk-segmented");
+  const segmentedEl = document.querySelector("#segmented .wonk-segmented");
   const segmentedLog = logTo("segmented-log", "granularity");
   segmentedEl.addEventListener("change", (e) => segmentedLog("change", { value: e.target.value }));
 
