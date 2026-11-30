@@ -1173,7 +1173,7 @@
     return getComputedStyle(clipper).overflow === "hidden" && reach > 0 && cs.boxShadow === "none";
   }
 
-  check("focus: toggle, knob value, stepper input + buttons, and text input show an unclipped focus ring", () => {
+  check("focus: toggle, knob dial + value + exact editor, stepper input + buttons, and text input show an unclipped focus ring", () => {
     const host = withFixture(`
       <label class="wonk-toggle"><input type="checkbox"><span class="track"></span></label>
       <div data-wonk-knob data-label="gain" data-min="0" data-max="10" data-value="5"></div>
@@ -1193,9 +1193,25 @@
       const toggle = host.querySelector(".wonk-toggle input");
       focus(toggle);
       if (!hasRing(host.querySelector(".wonk-toggle .track"))) failures.push("toggle: .track shows no ring when its input has focus");
+      const dial = host.querySelector(".wonk-knob svg");
+      focus(dial);
+      if (!hasRing(dial)) failures.push("knob dial: no ring");
+      // the ring follows the round dial: the base :focus-visible rule's 4px radius must not win
+      const ringRadius = parseFloat(getComputedStyle(dial).borderTopLeftRadius);
+      if (!(ringRadius >= dial.getBoundingClientRect().width / 2)) failures.push(`knob dial: ring is not round (radius ${ringRadius}px)`);
       const val = host.querySelector(".wonk-knob .val");
       focus(val);
       if (!hasRing(val)) failures.push("knob .val: no ring");
+      // the exact editor is a grouped text field (wonk.numberInput)
+      val.click();
+      const editor = host.querySelector(".wonk-knob input.val-edit");
+      if (!editor) failures.push("knob: clicking .val did not open the exact editor");
+      else {
+        if (editor.type !== "text") failures.push(`knob editor: expected a text field, got type=${editor.type}`);
+        focus(editor);
+        if (!hasRing(editor)) failures.push("knob editor: no ring");
+        editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      }
       const row = host.querySelector(".wonk-stepper-row");
       const [less, more] = host.querySelectorAll(".wonk-stepper-btn");
       for (const [name, el] of [["stepper input", host.querySelector(".wonk-stepper-input")], ["stepper - button", less], ["stepper + button", more]]) {

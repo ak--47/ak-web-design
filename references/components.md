@@ -601,7 +601,8 @@ helpers below generate decorative data; never present them as measured telemetry
 <!-- animated VU meter. Drive with real data: el.wonkVu.set([0..100, …]) -->
 
 <div data-wonk-knob data-label="drive" data-min="0" data-max="11" data-value="7"></div>
-<!-- precision knob: drag, keys, exact entry; input previews, change commits draft -->
+<!-- precision knob: drag (shift = fine), double-click reset, keys, grouped exact entry;
+     input previews, change commits draft -->
 
 <div data-wonk-scope></div>
 <!-- animated oscilloscope trace; brand corners and loading walls -->

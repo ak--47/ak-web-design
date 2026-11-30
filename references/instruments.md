@@ -15,8 +15,10 @@ gallery, open it, don't just read this.
 <script src="../assets/wonk-controls.js"></script>
 ```
 
-`wonk-controls.js` assumes `window.wonk` already exists, it calls
-`wonk.knob()` directly on any `[data-wonk-knob]` inside injected DOM.
+`wonk-controls.js` needs `window.wonk` to exist already and throws on load
+without it: it takes `numberInput` from `wonk.js` and calls `wonk.knob()`
+directly on any `[data-wonk-knob]` inside injected DOM. the knob itself
+needs only `wonk.js` and `wonk.css`.
 
 ## when to reach for an instrument
 
@@ -49,11 +51,16 @@ it can't fire the same query twice.
 
 ## knob (`assets/wonk.js` + `assets/wonk.css`)
 
-same markup as before, same `data-wonk-knob` attribute, new capabilities.
+same markup as before, same `data-wonk-knob` attribute. the dial is a 76px
+svg: a 270 degree track, an accent arc filled up to the value, a tick
+outside the arc at the default, a body, and an ink pointer. the knob is at
+least 96px wide, so a row of knobs holds still while the numbers change
+length; it was 56px before, check tight toolbars when you upgrade.
 
 ```html
-<div data-wonk-knob data-label="confidence threshold"
-     data-min="0" data-max="1" data-step="0.05" data-value="0.8" data-unit="">
+<div data-wonk-knob data-label="alert threshold"
+     data-min="0" data-max="25000" data-step="500" data-value="14000"
+     data-default="10000" data-unit="events">
 </div>
 ```
 
@@ -61,6 +68,7 @@ same markup as before, same `data-wonk-knob` attribute, new capabilities.
 |---|---|---|
 | `data-min` / `data-max` | numeric bounds | `0` / `100` |
 | `data-value` | initial value, snapped to nearest step | midpoint |
+| `data-default` | value a double-click returns to, snapped and clamped like `data-value`; the tick marks it | the initial value |
 | `data-step` | increment for keys, drag, exact entry | `1` |
 | `data-unit` | short unit after the number (`ms`, `%`, `rows`) | none |
 | `data-label` | accessible label and visible caption | none |
@@ -68,8 +76,9 @@ same markup as before, same `data-wonk-knob` attribute, new capabilities.
 
 config is validated, not guessed: `wonk.knob(el)` throws if min/max aren't
 both finite with min less than max, if step isn't finite and greater than
-0, or if value isn't finite. wiring is automatic on load and idempotent,
-calling `wonk.knob(el)` again returns the existing handle.
+0, or if value or default isn't finite (an empty `data-default` throws
+too). wiring is automatic on load and idempotent, calling `wonk.knob(el)`
+again returns the existing handle.
 
 ```js
 const handle = wonk.knob(document.querySelector('[data-wonk-knob]'));
@@ -81,15 +90,36 @@ handle.disabled = true;    // toggle at runtime
 handle.destroy();          // remove all listeners, clears el.wonkKnob
 ```
 
-drag vertically, up increases. `pointerup` fires `change`; `pointercancel`
-(touch scroll takeover, alt-tab) settles the gesture the same way but
-deliberately does not fire `change`, the gesture never resolved, only
-`input` already fired. arrow keys move one step, pageup/pagedown ten
-steps, home/end jump to min/max. click the number (or focus it, enter or
-space) to swap it for a real number input, typing there does not emit the
+gestures:
+
+| gesture | result |
+|---|---|
+| drag up or down | 160px covers the full range, up increases. `input` each time the value changes, `change` on release |
+| hold shift while dragging | 1/10 speed for fine steps. press or release it mid-drag, the value does not jump |
+| double-click the dial | back to the default, `input` then `change`. nothing fires if the value is already there |
+| arrow keys | one step. pageup/pagedown ten steps, home/end jump to min/max. `input` then `change` |
+| click the number, or focus it and press enter or space | opens the exact editor |
+
+`pointerup` fires `change` when the drag changed the value; a press with
+no change fires nothing. `pointercancel` (touch scroll takeover, alt-tab)
+settles the gesture the same way but deliberately does not fire `change`,
+the gesture never resolved, only `input` already fired.
+
+the number shows comma grouping with the step's decimals (`25,000`,
+`0.80`), and so does `aria-valuetext`. `aria-valuenow`, `handle.value`,
+and `detail.value` stay plain numbers. the number and the aria values
+update at once; only the pointer and the arc glide to the value (an
+exponential approach, about 55ms), and under `prefers-reduced-motion` they
+do not glide at all. `destroy()` cancels a glide, a held drag, and an open
+editor, and commits none of them.
+
+the exact editor is a grouped text field wired by `wonk.numberInput` (see
+[grouped exact entry](#grouped-exact-entry-and-console-geometry)): type
+`16500` and it reads `16,500` as you go. typing there does not emit the
 knob's own `input` or `change`, only committing does. enter commits,
-escape cancels, blur commits. an invalid draft (out of range, or empty
-since the field is required) blocks the commit and shows the browser's own
+escape cancels, blur commits. a typed off-step value snaps to the nearest
+step on commit. an invalid draft (out of range, malformed, or empty since
+the field is required) blocks the commit and shows the browser's own
 validation message instead of closing the editor, it does not stop you
 from typing it, only from committing it.
 
@@ -162,7 +192,9 @@ event executes a backend request. Legacy number inputs without `data-grouped`
 keep their numeric-input behavior.
 
 For a standalone quantity field, call
-`wonkControls.numberInput(input, { min, max, step })`. It returns
+`wonk.numberInput(input, { min, max, step })`. It lives in `wonk.js`, so it
+works without this pack; `wonkControls.numberInput` is the same function
+under its older name. The knob's exact editor uses it too. It returns
 `{ value, valid, set(number), destroy() }`, preserves decimal fractions, accepts
 negative values within bounds, supports arrows/PageUp/PageDown, and formats
 with en-US comma grouping. Invalid pasted grouping, empty required values, and
@@ -315,7 +347,7 @@ cached handle, useful if you plan to re-wire the element later.
 
 | control | root selector | value lives on | validity |
 |---|---|---|---|
-| knob | `[data-wonk-knob]` | `el.wonkKnob.value`, text in `.val` | `set()` throws on non-finite input |
+| knob | `[data-wonk-knob]` | `el.wonkKnob.value`, `aria-valuenow` on the `svg`, grouped text in `.val` | `set()` throws on non-finite input; `:invalid` on `input.val-edit` while a draft is open |
 | fader | `.wonk-fader` | `.wonk-range` (native `value`) | `.valid`, or `:invalid` on `.wonk-fader-exact` |
 | window | `.wonk-window` | the two inputs inside, in DOM order | `.valid`, or `:invalid` on either input |
 | segmented | `.wonk-segmented` | `input[type=radio]:checked` in `.wonk-segmented-track` | always valid, one option checked |

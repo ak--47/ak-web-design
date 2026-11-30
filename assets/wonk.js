@@ -426,19 +426,192 @@
     return api;
   }
 
+  // ---- grouped number input ----
+  // wonk.numberInput(input, { min, max, step }) -> { value, valid, set(n), destroy() }
+  // Exact quantity entry with en-US comma grouping: 25000 shows as 25,000
+  // while .value stays the plain number. The input becomes type=text with
+  // a spinbutton role, because a native number input cannot display
+  // commas. A draft that is malformed, empty while required, or out of
+  // range stays as typed and is reported through the field's validity;
+  // nothing is clamped or reverted. Bounds come from the options only,
+  // never from native min/max/step attributes. A typed off-step value is
+  // valid; step only sets the arrow and PageUp/PageDown movement.
+  // Calling it twice on one input returns the existing handle (also on
+  // input.wonkNumber). destroy() restores the original type and attributes.
+  // The knob's exact editor below and the grouped fader in
+  // wonk-controls.js use it; wonkControls.numberInput is this same function.
+  // Full contract: references/instruments.md.
+  function numberInput(input, { min = -Number.MAX_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER, step = 1 } = {}) {
+    if (!(input instanceof HTMLInputElement) || ![min, max, step].every(Number.isFinite) || min >= max || step <= 0) throw new TypeError("wonk.numberInput: valid input, bounds and positive step required");
+    if (input.wonkNumber) return input.wonkNumber;
+    const originalType = input.type;
+    const originalAttributes = new Map(["role", "inputmode", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "aria-invalid"].map((name) => [name, input.getAttribute(name)]));
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.setAttribute("role", "spinbutton");
+    input.setAttribute("aria-valuemin", String(min));
+    input.setAttribute("aria-valuemax", String(max));
+    const integers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+    function decimalText(number) {
+      const negative = number < 0;
+      const [coefficient, exponent = "0"] = Math.abs(number).toString().split("e");
+      const [whole, fraction = ""] = coefficient.split(".");
+      const digits = whole + fraction;
+      const point = whole.length + Number(exponent);
+      const text = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
+        : point >= digits.length ? digits + "0".repeat(point - digits.length)
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+      return `${negative ? "-" : ""}${text}`;
+    }
+    const format = { format(number) {
+      const [whole, fraction] = decimalText(number).split(".");
+      return `${whole === "-0" ? "-0" : integers.format(BigInt(whole))}${fraction === undefined ? "" : `.${fraction}`}`;
+    } };
+    function addStep(number, movement) {
+      const left = decimalText(number);
+      const right = decimalText(movement);
+      const places = Math.max(left.split(".")[1]?.length || 0, right.split(".")[1]?.length || 0);
+      const scaled = (text) => {
+        const [whole, fraction = ""] = text.split(".");
+        return BigInt(whole + fraction.padEnd(places, "0"));
+      };
+      const sum = scaled(left) + scaled(right);
+      const digits = (sum < 0n ? -sum : sum).toString().padStart(places + 1, "0");
+      return Number(`${sum < 0n ? "-" : ""}${places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits}`);
+    }
+    const value = () => /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(input.value.trim()) ? Number(input.value.replaceAll(",", "")) : NaN;
+    function validate() {
+      const number = value();
+      const optionalEmpty = !input.required && input.value === "";
+      const error = optionalEmpty ? "" : !Number.isFinite(number) ? "Enter a number, such as 25,000."
+        : Math.abs(number) > Number.MAX_SAFE_INTEGER ? "This number is too large to represent exactly."
+        : number < min || number > max ? `Enter a value from ${format.format(min)} to ${format.format(max)}.` : "";
+      input.setCustomValidity(error);
+      input.setAttribute("aria-invalid", String(Boolean(error)));
+      if (!error && !optionalEmpty) {
+        input.setAttribute("aria-valuenow", String(number));
+        input.setAttribute("aria-valuetext", format.format(number));
+      } else {
+        input.removeAttribute("aria-valuenow");
+        input.removeAttribute("aria-valuetext");
+      }
+      return !error;
+    }
+    function paint(event) {
+      if (event?.isComposing) return;
+      const local = event?.inputType?.startsWith("delete") || (event?.inputType === "insertText" && event.data?.length === 1);
+      const raw = local ? input.value.replaceAll(",", "") : input.value;
+      const parseable = /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?$/.test(raw);
+      if (parseable && Math.abs(Number(raw.replaceAll(",", ""))) <= Number.MAX_SAFE_INTEGER) {
+        const caretUnits = input.value.slice(0, input.selectionStart).replaceAll(",", "").length;
+        const [integer, decimals] = raw.replaceAll(",", "").split(".");
+        input.value = `${integer === "-0" ? "-0" : integers.format(BigInt(integer))}${decimals === undefined ? "" : `.${decimals}`}`;
+        let caret = 0;
+        let units = 0;
+        while (caret < input.value.length && units < caretUnits) { if (input.value[caret] !== ",") units++; caret++; }
+        if (document.activeElement === input) input.setSelectionRange(caret, caret);
+      }
+      validate();
+    }
+    function keydown(event) {
+      const movement = { ArrowUp: step, ArrowDown: -step, PageUp: step * 10, PageDown: -step * 10 }[event.key];
+      if (movement === undefined || input.readOnly || input.matches(":disabled")) return;
+      event.preventDefault();
+      if (!validate() || !Number.isFinite(value())) return;
+      api.set(Math.max(min, Math.min(max, addStep(value(), movement))));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    function beforeInput(event) {
+      if (input.readOnly || input.matches(":disabled") || input.selectionStart !== input.selectionEnd) return;
+      const position = input.selectionStart;
+      if (event.inputType === "deleteContentForward" && input.value[position] === ",") {
+        input.setSelectionRange(position, position + 2);
+      } else if (event.inputType === "deleteContentBackward" && input.value[position - 1] === ",") {
+        input.setSelectionRange(Math.max(0, position - 2), position);
+      }
+    }
+    const form = input.form;
+    let destroyed = false;
+    function reset(event) {
+      queueMicrotask(() => {
+        if (!event.defaultPrevented && !destroyed) paint();
+      });
+    }
+    const api = {
+      get value() { return value(); },
+      get valid() { return validate(); },
+      set(number) {
+        if (typeof number !== "number" || !Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER || number < min || number > max) throw new TypeError("wonk.numberInput.set: finite in-range number required");
+        input.value = format.format(number);
+        validate();
+      },
+      destroy() {
+        destroyed = true;
+        input.removeEventListener("input", paint);
+        input.removeEventListener("beforeinput", beforeInput);
+        form?.removeEventListener("reset", reset);
+        input.removeEventListener("compositionend", paint);
+        input.removeEventListener("change", validate);
+        input.removeEventListener("keydown", keydown);
+        const raw = Number.isFinite(value()) ? String(value()) : input.value;
+        input.type = originalType;
+        input.value = raw;
+        for (const [name, value] of originalAttributes) {
+          if (value === null) input.removeAttribute(name);
+          else input.setAttribute(name, value);
+        }
+        input.setCustomValidity("");
+        delete input.wonkNumber;
+      },
+    };
+    input.addEventListener("input", paint);
+    input.addEventListener("beforeinput", beforeInput);
+    form?.addEventListener("reset", reset);
+    input.addEventListener("compositionend", paint);
+    input.addEventListener("change", validate);
+    input.addEventListener("keydown", keydown);
+    input.wonkNumber = api;
+    paint();
+    return api;
+  }
+
   // ---- knob ----
-  // <div data-wonk-knob data-label="drive" data-min="0" data-max="11" data-value="7"
-  //      data-step="1" data-unit="db"></div>
-  // Precision rotary control. Drag vertically, arrow/Home/End/PageUp/PageDown
-  // keys, or click the number to type an exact value (Enter commits, Escape
-  // cancels). Fires "input" while the value is moving and "change" once a
-  // gesture commits (mirrors native range inputs). Disable with the standard
+  // <div data-wonk-knob data-label="alert threshold" data-min="0" data-max="25000"
+  //      data-step="500" data-value="14000" data-default="10000" data-unit="events"></div>
+  // Precision rotary control: a 76px dial with a 270 degree track, an
+  // accent arc for the value, and a tick at the default.
+  //  - drag up or down, 160px for the full range; hold Shift for 1/10 speed
+  //  - double-click the dial to reset to data-default (the initial value
+  //    when the attribute is absent)
+  //  - arrow/Home/End/PageUp/PageDown keys
+  //  - click the number to type an exact, comma-grouped value (Enter
+  //    commits, Escape cancels, blur commits)
+  // Fires "input" each time the value moves and "change" once a gesture
+  // commits (mirrors native range inputs). The number and the aria values
+  // update at once; only the pointer and the arc glide to the value, and
+  // they do not glide under reduced motion. Disable with the standard
   // `disabled` attribute or property; a disabled knob ignores all input.
-  // Returns {get value(), set(v, opts), destroy()}; also stored on
-  // el.wonkKnob. Calling knob(el) twice on the same element is a no-op that
-  // returns the existing API (idempotent wiring) -- use the returned
+  // Returns {get value(), set(v, opts), disabled, destroy()}; also stored
+  // on el.wonkKnob. Calling knob(el) twice on the same element is a no-op
+  // that returns the existing API (idempotent wiring) -- use the returned
   // .set()/.destroy() instead of re-wiring an already-wired knob.
   // Full contract, copy recipes, and data-tool mapping: references/instruments.md.
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const KNOB_C = 38;             // centre of the 76px viewBox
+  const KNOB_ARC_R = 33;
+  const KNOB_ARC_LEN = 2 * Math.PI * KNOB_ARC_R;
+  const KNOB_START = 135;        // svg angle (clockwise from 3 o'clock) of the minimum
+  const KNOB_SWEEP = 270;        // degrees of travel
+  const KNOB_DRAG_PX = 160;      // pointer travel for the full range
+  const KNOB_FINE = 0.1;         // drag speed while Shift is held
+  const KNOB_GLIDE_MS = 55;      // time constant of the pointer's approach
+  const KNOB_SETTLED = 0.0008;   // fraction of the range (about 0.2 degrees)
+  const svgNode = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const name of Object.keys(attrs)) node.setAttribute(name, attrs[name]);
+    return node;
+  };
   function knob(el) {
     if (el.wonkKnob) return el.wonkKnob;
 
@@ -469,36 +642,57 @@
     const clamp = (v) => Math.max(min, Math.min(max, v));
     const snap = (v) => {
       const snapped = Math.round((v - min) / step) * step + min;
-      return clamp(parseFloat(snapped.toFixed(10)));
+      // + 0: a negative float tail must never surface as "-0"
+      return clamp(parseFloat(snapped.toFixed(10))) + 0;
     };
-    const fmt = (v) => v.toFixed(decimals);
+    // plain for aria-valuenow and the editor's seed; grouped for people
+    // (25,000). en-US on purpose: it is what the grouped editor parses.
+    const plain = (v) => v.toFixed(decimals);
+    const grouped = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const text = (v) => grouped.format(v);
 
     const rawValue = el.dataset.value === undefined ? (min + max) / 2 : Number(el.dataset.value);
     if (!Number.isFinite(rawValue)) {
       throw new Error(`wonk.knob: data-value (${el.dataset.value}) must be a finite number`);
     }
     let val = snap(rawValue);
+    // the value a double-click returns to: data-default, else the initial
+    // value. An empty data-default is a mistake, not a zero.
+    let def = val;
+    if (el.dataset.default !== undefined) {
+      const rawDefault = el.dataset.default.trim() === "" ? NaN : Number(el.dataset.default);
+      if (!Number.isFinite(rawDefault)) {
+        throw new Error(`wonk.knob: data-default (${JSON.stringify(el.dataset.default)}) must be a finite number`);
+      }
+      def = snap(rawDefault);
+    }
     let disabled = el.hasAttribute("disabled") || el.dataset.disabled === "true";
+    const frac = (v) => (v - min) / (max - min);
 
     el.classList.add("wonk-knob");
     el.replaceChildren();
 
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", "56");
-    svg.setAttribute("height", "56");
-    svg.setAttribute("viewBox", "0 0 56 56");
-    svg.setAttribute("role", "slider");
-    svg.setAttribute("tabindex", disabled ? "-1" : "0");
-    svg.setAttribute("aria-label", label);
-    svg.setAttribute("aria-orientation", "vertical");
-    svg.setAttribute("aria-valuemin", String(min));
-    svg.setAttribute("aria-valuemax", String(max));
+    const svg = svgNode("svg", {
+      width: 76, height: 76, viewBox: "0 0 76 76", role: "slider", tabindex: disabled ? "-1" : "0",
+      "aria-label": label, "aria-orientation": "vertical", "aria-valuemin": String(min), "aria-valuemax": String(max),
+    });
     svg.style.touchAction = "none"; // vertical drag must not also scroll the page
-    svg.innerHTML =
-      `<circle cx="28" cy="28" r="24" fill="var(--ak-surface)" stroke="var(--ak-hairline-strong)"/>` +
-      `<line x1="28" y1="47" x2="28" y2="52" stroke="var(--ak-hairline-strong)" transform="rotate(-135 28 28)"/>` +
-      `<line x1="28" y1="47" x2="28" y2="52" stroke="var(--ak-hairline-strong)" transform="rotate(135 28 28)"/>` +
-      `<line class="ptr" x1="28" y1="28" x2="28" y2="9" stroke="var(--ak-a1)" stroke-width="2.5" stroke-linecap="round"/>`;
+    // a circle's stroke starts at 3 o'clock: turned to the minimum, three
+    // quarters of it is the track, and the same share of the value fills it
+    const arc = { cx: KNOB_C, cy: KNOB_C, r: KNOB_ARC_R, fill: "none", transform: `rotate(${KNOB_START} ${KNOB_C} ${KNOB_C})` };
+    const fill = svgNode("circle", { ...arc, class: "k-fill" });
+    const polar = (r, deg) => [KNOB_C + r * Math.cos((deg * Math.PI) / 180), KNOB_C + r * Math.sin((deg * Math.PI) / 180)];
+    const defAngle = KNOB_START + frac(def) * KNOB_SWEEP;
+    const [tx1, ty1] = polar(KNOB_ARC_R + 3, defAngle);
+    const [tx2, ty2] = polar(KNOB_ARC_R + 5, defAngle);
+    const ptr = svgNode("line", { class: "ptr", x1: KNOB_C, y1: KNOB_C - 10, x2: KNOB_C, y2: KNOB_C - 22 });
+    svg.append(
+      svgNode("circle", { ...arc, class: "k-track", "stroke-dasharray": `${0.75 * KNOB_ARC_LEN} ${KNOB_ARC_LEN}` }),
+      fill,
+      svgNode("line", { class: "k-def", x1: tx1, y1: ty1, x2: tx2, y2: ty2 }),
+      svgNode("circle", { class: "k-body", cx: KNOB_C, cy: KNOB_C, r: 25 }),
+      ptr
+    );
 
     const out = document.createElement("span");
     out.className = "val-wrap";
@@ -519,7 +713,45 @@
 
     el.append(svg, out, lbl);
 
-    const ptr = svg.querySelector(".ptr");
+    // ---- paint: the number and aria first, then the pointer ----
+    // `shown` is the fraction of the range the dial draws. It eases to the
+    // value (exponential approach) one frame at a time; the value itself
+    // never waits for it.
+    let shown = frac(val), raf = 0, last = 0;
+    const pose = (f) => {
+      // the pointer is drawn pointing up, svg angle 270
+      ptr.setAttribute("transform", `rotate(${KNOB_START - 270 + f * KNOB_SWEEP} ${KNOB_C} ${KNOB_C})`);
+      fill.setAttribute("stroke-dasharray", `${f * 0.75 * KNOB_ARC_LEN} ${KNOB_ARC_LEN}`);
+    };
+    // draw the value now and drop any pending frame
+    const settle = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      shown = frac(val);
+      pose(shown);
+    };
+    const glide = (now) => {
+      raf = 0;
+      if (reduced()) { settle(); return; } // the preference flipped mid-glide
+      const target = frac(val);
+      // a frame's timestamp can precede the performance.now() taken when
+      // the glide began: a negative step would move away from the target
+      shown += (target - shown) * (1 - Math.exp(-Math.max(0, now - last) / KNOB_GLIDE_MS));
+      last = now;
+      if (Math.abs(target - shown) < KNOB_SETTLED) shown = target;
+      else raf = requestAnimationFrame(glide);
+      pose(shown);
+    };
+    const render = () => {
+      svg.setAttribute("aria-valuenow", plain(val));
+      svg.setAttribute("aria-valuetext", unit ? `${text(val)} ${unit}` : text(val));
+      num.textContent = text(val);
+      if (reduced()) { settle(); return; }
+      if (!raf && shown !== frac(val)) {
+        last = performance.now();
+        raf = requestAnimationFrame(glide);
+      }
+    };
 
     const paintDisabled = () => {
       el.classList.toggle("is-disabled", disabled);
@@ -528,18 +760,20 @@
       num.tabIndex = disabled ? -1 : 0;
     };
     paintDisabled();
-
-    const render = () => {
-      const frac = (val - min) / (max - min);
-      ptr.setAttribute("transform", `rotate(${-135 + frac * 270} 28 28)`);
-      svg.setAttribute("aria-valuenow", fmt(val));
-      svg.setAttribute("aria-valuetext", unit ? `${fmt(val)} ${unit}` : fmt(val));
-      num.textContent = fmt(val);
-    };
+    pose(shown); // the first paint never glides
     render();
 
     const emit = (type) =>
       el.dispatchEvent(new CustomEvent(type, { detail: { value: val }, bubbles: true }));
+    // user gestures: move to the nearest step; "input" only when the value changed
+    const move = (next) => {
+      const snapped = snap(next);
+      if (snapped === val) return false;
+      val = snapped;
+      render();
+      emit("input");
+      return true;
+    };
 
     // set(v): programmatic update. Emits "input" only (never "change") unless
     // opts.commit is true, matching how a caller resets state vs. a user
@@ -561,21 +795,31 @@
       }
     }
 
-    let fromY = null, fromVal = 0, dragged = false;
-
+    // ---- pointer: vertical drag, accumulated per move ----
+    // Each move adds its own distance at the speed in force for that move,
+    // so pressing or releasing Shift mid-drag changes the speed from there
+    // on and never jumps the value. `raw` is the unsnapped position.
+    let drag = null; // { id, y, raw, moved }
+    const dropDrag = () => {
+      if (!drag) return;
+      const { id } = drag;
+      drag = null;
+      el.classList.remove("is-held");
+      if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
+    };
     const onPointerDown = (e) => {
-      if (disabled || e.button !== 0 || fromY !== null) return;
+      if (disabled || e.button !== 0 || drag) return;
       svg.setPointerCapture(e.pointerId);
       svg.focus();
-      fromY = e.clientY; fromVal = val; dragged = false;
+      drag = { id: e.pointerId, y: e.clientY, raw: val, moved: false };
+      el.classList.add("is-held");
     };
     const onPointerMove = (e) => {
-      if (fromY === null || disabled) return;
-      dragged = true;
-      const next = clamp(fromVal + ((fromY - e.clientY) / 100) * (max - min));
-      val = snap(next);
-      render();
-      emit("input");
+      if (!drag || disabled || e.pointerId !== drag.id) return;
+      const speed = ((max - min) / KNOB_DRAG_PX) * (e.shiftKey ? KNOB_FINE : 1);
+      drag.raw = clamp(drag.raw + (drag.y - e.clientY) * speed);
+      drag.y = e.clientY;
+      if (move(drag.raw)) drag.moved = true;
     };
     // pointerup is a real commit (the user released a completed drag) --
     // fire "change" to commit the draft. Expensive work needs explicit Run.
@@ -585,70 +829,71 @@
     // move. otherwise an interrupted, accidental drag could trigger the
     // same expensive query a real release would.
     const settleDrag = (commit) => (e) => {
-      if (fromY === null) return;
-      fromY = null;
-      if (typeof e?.pointerId === "number" && svg.hasPointerCapture?.(e.pointerId)) {
-        svg.releasePointerCapture(e.pointerId);
-      }
-      if (dragged && commit) emit("change");
-      dragged = false;
+      if (!drag || e.pointerId !== drag.id) return;
+      const { moved } = drag;
+      dropDrag();
+      if (moved && commit) emit("change");
     };
     const onPointerUp = settleDrag(true);
     const onPointerCancel = settleDrag(false);
+    // double-click the dial: back to the default, committed like a key press
+    const onDoubleClick = () => {
+      if (disabled) return;
+      if (move(def)) emit("change");
+    };
 
     const onKeydown = (e) => {
       if (disabled) return;
-      const big = step * 10 || (max - min) / 10;
       let next = null;
       if (e.key === "ArrowUp" || e.key === "ArrowRight") next = val + step;
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = val - step;
-      else if (e.key === "PageUp") next = val + big;
-      else if (e.key === "PageDown") next = val - big;
+      else if (e.key === "PageUp") next = val + step * 10;
+      else if (e.key === "PageDown") next = val - step * 10;
       else if (e.key === "Home") next = min;
       else if (e.key === "End") next = max;
       if (next === null) return;
       e.preventDefault();
-      const snapped = snap(next);
-      const changed = snapped !== val;
-      val = snapped;
-      render();
-      if (changed) { emit("input"); emit("change"); }
+      if (move(next)) emit("change");
     };
 
     // exact numeric entry: click/Enter/Space on the number swaps it for a
-    // real <input type=number> so typing, paste, and screen readers all work.
-    let editing = false;
+    // grouped text editor (numberInput above), so typing, paste, and
+    // screen readers all work and 16500 reads 16,500 as you type.
+    let closeEditor = null; // set while the editor is open
     const startEdit = () => {
-      if (disabled || editing) return;
-      editing = true;
+      if (disabled || closeEditor) return;
       const input = document.createElement("input");
-      input.type = "number";
+      input.type = "text";
       input.className = "val-edit";
-      input.min = String(min);
-      input.max = String(max);
-      input.step = String(step);
-      input.value = fmt(val);
+      input.required = true;
+      input.value = plain(val);
       input.setAttribute("aria-label", `${label || "value"} exact input`);
       out.replaceChild(input, num);
+      const exact = numberInput(input, { min, max, step });
       input.focus();
       input.select();
 
-      input.required = true;
       const finish = (commit, restoreFocus = false) => {
-        if (!editing) return;
-        if (commit && !disabled && !input.checkValidity()) {
+        if (!closeEditor) return;
+        const apply = commit && !disabled;
+        // an invalid draft (empty, malformed, out of range) stays as typed
+        // and blocks the commit; the editor stays open
+        if (apply && !exact.valid) {
           input.reportValidity();
           return;
         }
-        editing = false;
-        if (commit && !disabled) set(input.valueAsNumber, { commit: true });
+        closeEditor = null;
+        const typed = exact.value;
+        exact.destroy();
         out.replaceChild(num, input);
+        if (apply) set(typed, { commit: true });
         if (restoreFocus) num.focus();
       };
-      // this is a plain number input for typing/paste/screen-reader support,
-      // not the control's public API -- stop its native input/change from
-      // bubbling onto el, where they'd be mistaken for the knob's own
-      // custom events (set() above fires the real ones once committed).
+      closeEditor = () => finish(false);
+      // this is a text field for typing/paste/screen-reader support, not
+      // the control's public API -- stop its input/change from bubbling
+      // onto el, where they'd be mistaken for the knob's own custom
+      // events (set() above fires the real ones once committed).
       input.addEventListener("input", (e) => e.stopPropagation());
       input.addEventListener("change", (e) => e.stopPropagation());
       input.addEventListener("keydown", (e) => {
@@ -666,6 +911,7 @@
     svg.addEventListener("pointermove", onPointerMove);
     svg.addEventListener("pointerup", onPointerUp);
     svg.addEventListener("pointercancel", onPointerCancel);
+    svg.addEventListener("dblclick", onDoubleClick);
     svg.addEventListener("keydown", onKeydown);
     num.addEventListener("click", onNumClick);
     num.addEventListener("keydown", onNumKeydown);
@@ -674,12 +920,22 @@
       get value() { return val; },
       set,
       get disabled() { return disabled; },
-      set disabled(v) { disabled = !!v; paintDisabled(); },
+      set disabled(v) {
+        disabled = !!v;
+        if (disabled) dropDrag(); // a held drag ends without a commit
+        paintDisabled();
+      },
+      // ends anything in flight without committing it: the pending glide
+      // frame (the dial is drawn at its value), a held drag, an open editor
       destroy() {
+        settle();
+        dropDrag();
+        if (closeEditor) closeEditor();
         svg.removeEventListener("pointerdown", onPointerDown);
         svg.removeEventListener("pointermove", onPointerMove);
         svg.removeEventListener("pointerup", onPointerUp);
         svg.removeEventListener("pointercancel", onPointerCancel);
+        svg.removeEventListener("dblclick", onDoubleClick);
         svg.removeEventListener("keydown", onKeydown);
         num.removeEventListener("click", onNumClick);
         num.removeEventListener("keydown", onNumKeydown);
@@ -2034,7 +2290,7 @@
 
   window.wonk = {
     toast, live, glyph, glyphs: GLYPHS, tabs, menu, setPair, setTheme, init, reveal, spark, scatter,
-    vu, knob, scope: scopeWidget, glossary, tip, hint, foldAll, foldState, fmt,
+    vu, knob, numberInput, scope: scopeWidget, glossary, tip, hint, foldAll, foldState, fmt,
     theme: { init: initTheme },
     palette: Object.freeze({ init: initPalette, roll: rollPalette, generate: generatePalette, mount: palettePicker, presets: Object.freeze([...PAIRS]) }),
     drawer, version: "0.5.0",

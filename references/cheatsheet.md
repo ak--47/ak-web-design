@@ -16,7 +16,7 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | dark / paper toggle | `data-wonk-theme-toggle` | `wonk.theme.init()`, `wonk.setTheme("paper")` | [components.md § theme](components.md#theme) |
 | poster pair | `data-pair` on `<html>` | `wonk.setPair(name)` | [pairs.md](pairs.md) |
 | saved generated palette | `data-wonk-palette`, `data-wonk-palette-roll` | `wonk.palette.init()` / `.roll()` / `.mount(host)` | [pairs.md](pairs.md#saved-dice-palettes) |
-| grouped exact quantity | `.wonk-fader[data-grouped]` or text input | `wonkControls.numberInput(input, opts)` | [instruments.md](instruments.md#grouped-exact-entry-and-console-geometry) |
+| grouped exact quantity | `.wonk-fader[data-grouped]` or text input | `wonk.numberInput(input, opts)` (also `wonkControls.numberInput`) | [instruments.md](instruments.md#grouped-exact-entry-and-console-geometry) |
 | inline record drill | `.wonk-inline-drill` | `wonkData.inline(host, opts)` | [data-tools.md](data-tools.md#inline-is-the-default-for-new-record-workflows) |
 | page title, label, number | `.wonk-title`, `.wonk-label`, `.wonk-num` | — | [components.md § typography](components.md#typography) |
 | formatted value | — | `wonk.fmt.num` / `.compact` / `.money` / `.pct` / `.duration` / `.date` / `.delta` | [components.md § wonk.fmt](components.md#formatting-wonkfmt) |
@@ -48,7 +48,7 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | time strip with Play | a container element (gets `.wonk-time`) | `wonkField.time(el, opts)` | [field.md § the time strip](field.md#the-time-strip-wonkfieldtimeel-options) |
 | code block | `.wonk-pre` > `code[data-language]` | auto (`wonkCode.init(scope)`) | [code.md § markup](code.md#markup-contract) |
 | JSON editor | `.wonk-json-editor` | `wonkCode.jsonEditor(el)` | [code.md § markup](code.md#markup-contract) |
-| knob | `.wonk-knob` | `wonk.knob(el)` | [instruments.md](instruments.md) |
+| knob | `[data-wonk-knob]` (`.wonk-knob`), optional `data-default` | `wonk.knob(el)` | [instruments.md](instruments.md#knob-assetswonkjs--assetswonkcss) |
 | fader, range window, segmented, stepper | `.wonk-fader`, `.wonk-window`, `.wonk-segmented`, `.wonk-stepper` | `wonkControls.init(scope)` / `.destroy(scope)` | [instruments.md](instruments.md) |
 | one-shot state-change effect | — | `wonkMotion.play(el, name)` / `.cancel(el)` | [motion.md](motion.md) |
 | radio player or dock | `.wonk-radio` + `data-wonk-radio`, `.wonk-radio--dock` | auto (`wonkRadio.mount(el, opts)`) | [radio.md](radio.md) |

@@ -38,6 +38,13 @@
      throws rather than silently falling back; set() throws on
      non-finite input; pointercancel settles a drag WITHOUT firing the
      committing "change" event (only pointerup does).
+   - knob v2 (the arc dial): 76px, a 160px drag for the full range
+     accumulated per move, Shift at 1/10 speed, double-click reset to
+     data-default (else the initial value), keys, grouped display and a
+     grouped text editor (wonk.numberInput, the same function as
+     wonkControls.numberInput), invalid drafts that stay open and commit
+     nothing, a pointer glide that never delays the number or aria, no
+     glide under reduced motion, and destroy() cancelling the glide.
    - init(scope): wires scope itself when it is a knob, and never calls
      the broader wonk.init() (base widgets like the live jitter or glyph
      morph are wonk.init()'s job; it is idempotent per element).
@@ -63,9 +70,134 @@
     return { host, cleanup: () => host.remove() };
   }
 
+  // pointerId 1 is the mouse: setPointerCapture accepts it for a
+  // synthetic event. button 0 is the primary button.
   function dispatchPointer(el, type, props = {}) {
     const Ctor = window.PointerEvent || window.MouseEvent;
-    el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, pointerId: 1, clientY: 0, ...props }));
+    el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientY: 0, ...props }));
+  }
+
+  function same(actual, expected, message) {
+    assert(JSON.stringify(actual) === JSON.stringify(expected), `${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+  const pressKey = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+
+  // ---- knob helpers ----
+  // One wired knob in its own fixture. `seen` logs the knob's public
+  // events as "type:value", in order.
+  function knobFixture(attrs) {
+    const { host, cleanup } = withFixture(`<div data-wonk-knob ${attrs}></div>`);
+    const el = host.querySelector("[data-wonk-knob]");
+    const api = wonk.knob(el);
+    const seen = [];
+    const log = (e) => seen.push(`${e.type}:${e.detail.value}`);
+    el.addEventListener("input", log);
+    el.addEventListener("change", log);
+    return { host, el, api, seen, svg: el.querySelector("svg"), cleanup };
+  }
+  // the pointer's rotation in degrees: -135 at min, 135 at max
+  function pointerAngle(el) {
+    const match = /^rotate\((-?[\d.]+(?:e-?\d+)?) 38 38\)$/.exec(el.querySelector(".ptr").getAttribute("transform"));
+    assert(match, `unexpected pointer transform: ${el.querySelector(".ptr").getAttribute("transform")}`);
+    return Number(match[1]);
+  }
+  // the share of the 270 degree track the accent arc covers, 0 to 1
+  function arcShare(el) {
+    const length = (sel) => Number(el.querySelector(sel).getAttribute("stroke-dasharray").split(" ")[0]);
+    return length(".k-fill") / length(".k-track");
+  }
+  const near = (actual, expected, tolerance, message) =>
+    assert(Math.abs(actual - expected) <= tolerance, `${message}: expected ${expected} (+/- ${tolerance}), got ${actual}`);
+  // opens the exact editor and types text one key at a time, the way a
+  // keyboard does: the field already holds the regrouped digits when the
+  // next one lands (1,650 then 0 reads 1,6500 until it is regrouped)
+  function openEditor(el) {
+    el.querySelector(".val").click();
+    const input = el.querySelector("input.val-edit");
+    assert(input, "clicking the number should open the exact editor");
+    return input;
+  }
+  function typeInto(input, text) {
+    input.value = ""; // the editor opens with its text selected: the first key replaces it
+    for (const ch of text) {
+      input.value += ch;
+      input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ch }));
+    }
+  }
+  // Runs fn with win's requestAnimationFrame and cancelAnimationFrame
+  // replaced: nothing runs until frames.run(time) is called, so a glide
+  // is stepped with chosen timestamps instead of real, variable frames.
+  // fn must be synchronous. Always restores the real functions.
+  function withFrames(win, fn) {
+    const realRequest = win.requestAnimationFrame;
+    const realCancel = win.cancelAnimationFrame;
+    const frames = {
+      pending: new Map(),
+      requested: [],
+      cancelled: [],
+      run(time) {
+        const callbacks = [...frames.pending.values()];
+        frames.pending.clear();
+        callbacks.forEach((callback) => callback(time));
+      },
+    };
+    let id = 9000;
+    win.requestAnimationFrame = (callback) => {
+      id += 1;
+      frames.pending.set(id, callback);
+      frames.requested.push(id);
+      return id;
+    };
+    win.cancelAnimationFrame = (handle) => {
+      frames.cancelled.push(handle);
+      frames.pending.delete(handle);
+    };
+    try {
+      return fn(frames);
+    } finally {
+      win.requestAnimationFrame = realRequest;
+      win.cancelAnimationFrame = realCancel;
+    }
+  }
+  // A second copy of wonk.js alone (no wonk-controls.js) in a throwaway
+  // iframe with a mocked matchMedia, so a check can flip reduced motion
+  // on demand (same technique as demo/base-checks.js).
+  function loadIsolatedWonk() {
+    const assetURL = new URL("../assets/wonk.js", document.baseURI).href;
+    return new Promise((resolve, reject) => {
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:absolute; width:0; height:0; border:0; visibility:hidden;";
+      document.body.appendChild(iframe);
+      const doc = iframe.contentDocument;
+      const win = iframe.contentWindow;
+      doc.open();
+      doc.write("<!doctype html><html><head></head><body></body></html>");
+      doc.close();
+      const realMatchMedia = win.matchMedia.bind(win);
+      const state = { matches: false, listeners: [] };
+      win.matchMedia = function (query) {
+        if (query.indexOf("prefers-reduced-motion") === -1) return realMatchMedia(query);
+        return {
+          get matches() { return state.matches; },
+          media: query,
+          addEventListener(type, cb) { if (type === "change") state.listeners.push(cb); },
+          removeEventListener(type, cb) { state.listeners = state.listeners.filter((f) => f !== cb); },
+        };
+      };
+      const script = doc.createElement("script");
+      script.src = assetURL;
+      script.onload = () => resolve({
+        win,
+        doc,
+        setReduced(val) {
+          state.matches = val;
+          state.listeners.slice().forEach((cb) => cb({ matches: val }));
+        },
+        cleanup() { iframe.remove(); },
+      });
+      script.onerror = () => reject(new Error("could not load " + assetURL + " into isolated iframe"));
+      doc.body.appendChild(script);
+    });
   }
 
   // ---- checks ----
@@ -497,13 +629,15 @@
     }
   });
 
-  // -- knob: validates finite min < max, step > 0, finite value --
-  check("knob: throws on min >= max, on step <= 0, and on a non-finite value", () => {
+  // -- knob: validates finite min < max, step > 0, finite value and default --
+  check("knob: throws on min >= max, on step <= 0, and on a non-finite value or default", () => {
     const cases = [
       { attrs: 'data-min="10" data-max="5"', label: "min >= max" },
       { attrs: 'data-min="0" data-max="10" data-step="0"', label: "step == 0" },
       { attrs: 'data-min="0" data-max="10" data-step="-1"', label: "step < 0" },
       { attrs: 'data-min="0" data-max="10" data-value="not-a-number"', label: "non-numeric value" },
+      { attrs: 'data-min="0" data-max="10" data-value="5" data-default="soon"', label: "non-numeric default" },
+      { attrs: 'data-min="0" data-max="10" data-value="5" data-default=""', label: "empty default" },
     ];
     for (const c of cases) {
       const { host, cleanup } = withFixture(`<div data-wonk-knob ${c.attrs}></div>`);
@@ -566,6 +700,353 @@
       assert(changeCount === 1, `pointerup should commit exactly once, fired ${changeCount} times total`);
     } finally {
       cleanup();
+    }
+  });
+
+  // -- knob v2: the arc dial --
+  check("knob: 76px arc dial with slider aria, a grouped number, and a plain aria-valuenow", () => {
+    const big = knobFixture('data-label="alert threshold" data-min="0" data-max="25000" data-step="500" data-value="14000" data-unit="events"');
+    const ratio = knobFixture('data-label="ratio" data-min="0" data-max="5000" data-step="0.25" data-value="1234.5"');
+    try {
+      const { el, svg } = big;
+      const box = svg.getBoundingClientRect();
+      same([box.width, box.height], [76, 76], "dial size");
+      same(svg.getAttribute("viewBox"), "0 0 76 76", "viewBox");
+      same(svg.getAttribute("role"), "slider", "role");
+      same(svg.getAttribute("aria-label"), "alert threshold", "aria-label");
+      same([svg.getAttribute("aria-valuemin"), svg.getAttribute("aria-valuemax")], ["0", "25000"], "aria bounds");
+      for (const part of [".k-track", ".k-fill", ".k-def", ".k-body", ".ptr"]) {
+        same(svg.querySelectorAll(part).length, 1, `one ${part} in the dial`);
+        assert(getComputedStyle(svg.querySelector(part)).stroke !== "none", `${part} should take its stroke from wonk.css`);
+      }
+      assert(el.classList.contains("wonk-knob"), "root keeps .wonk-knob");
+      same(el.querySelector(".val-wrap > .val").textContent, "14,000", "the number is grouped");
+      same(el.querySelector(".val-wrap > .unit").textContent, "events", "unit");
+      same(el.querySelector(".lbl").textContent, "alert threshold", "caption");
+      same(svg.getAttribute("aria-valuenow"), "14000", "aria-valuenow is a plain number");
+      same(svg.getAttribute("aria-valuetext"), "14,000 events", "aria-valuetext is grouped, with the unit");
+      // the first paint is the value itself, not the start of a glide
+      near(arcShare(el), 14000 / 25000, 1e-9, "the accent arc covers the value's share of the track");
+      near(pointerAngle(el), -135 + (14000 / 25000) * 270, 1e-9, "pointer angle");
+      same(ratio.el.querySelector(".val").textContent, "1,234.50", "grouping keeps the step's decimals");
+      same(ratio.svg.getAttribute("aria-valuenow"), "1234.50", "plain aria-valuenow keeps the step's decimals");
+      same(ratio.svg.getAttribute("aria-valuetext"), "1,234.50", "aria-valuetext with no unit");
+    } finally {
+      big.cleanup();
+      ratio.cleanup();
+    }
+  });
+
+  check("knob: the full range is a 160px drag, accumulated per move; input fires only when the value changes", () => {
+    const { el, api, seen, svg, cleanup } = knobFixture('data-min="0" data-max="100" data-value="50"');
+    try {
+      dispatchPointer(svg, "pointerdown", { clientY: 300 });
+      assert(el.classList.contains("is-held"), "the knob is .is-held while the pointer is down");
+      dispatchPointer(svg, "pointermove", { clientY: 260 }); // 40px up: a quarter of the range
+      same(api.value, 75, "40px up from 50");
+      dispatchPointer(svg, "pointermove", { clientY: 260 }); // no distance
+      same(seen, ["input:75"], "a move that changes nothing fires nothing");
+      dispatchPointer(svg, "pointermove", { clientY: 220 });
+      dispatchPointer(svg, "pointermove", { clientY: 180 }); // past the top: clamped
+      same(api.value, 100, "clamped at max");
+      dispatchPointer(svg, "pointermove", { clientY: 340 }); // 160px down from where the pointer is now
+      same(api.value, 0, "160px down from max is min: distance past the clamp is not owed back");
+      dispatchPointer(svg, "pointerup", { clientY: 340 });
+      assert(!el.classList.contains("is-held"), ".is-held clears on release");
+      same(seen, ["input:75", "input:100", "input:0", "change:0"], "events");
+      // a press and release with no movement commits nothing
+      seen.length = 0;
+      dispatchPointer(svg, "pointerdown", { clientY: 300 });
+      dispatchPointer(svg, "pointerup", { clientY: 300 });
+      same(seen, [], "a click fires nothing");
+      // a secondary button never starts a drag
+      dispatchPointer(svg, "pointerdown", { clientY: 300, button: 2 });
+      dispatchPointer(svg, "pointermove", { clientY: 200, button: 2 });
+      same(api.value, 0, "right button does not drag");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: Shift drags at 1/10 speed, switched mid-drag without a jump", () => {
+    const { api, seen, svg, cleanup } = knobFixture('data-min="0" data-max="100" data-value="50"');
+    try {
+      dispatchPointer(svg, "pointerdown", { clientY: 300 });
+      dispatchPointer(svg, "pointermove", { clientY: 284 }); // 16px at full speed: +10
+      same(api.value, 60, "16px up");
+      dispatchPointer(svg, "pointermove", { clientY: 268, shiftKey: true }); // 16px fine: +1
+      same(api.value, 61, "16px up with Shift");
+      dispatchPointer(svg, "pointermove", { clientY: 108, shiftKey: true }); // a full 160px fine: +10
+      same(api.value, 71, "160px with Shift is a tenth of the range");
+      dispatchPointer(svg, "pointermove", { clientY: 124 }); // Shift released: 16px down, -10
+      same(api.value, 61, "releasing Shift returns to full speed from the current value");
+      // fine distance below one step accumulates instead of being dropped
+      seen.length = 0;
+      dispatchPointer(svg, "pointermove", { clientY: 120, shiftKey: true }); // +0.25
+      same([api.value, seen], [61, []], "a quarter step moves nothing yet");
+      dispatchPointer(svg, "pointermove", { clientY: 112, shiftKey: true }); // +0.5 more
+      same([api.value, seen], [62, ["input:62"]], "three quarters of a step rounds up");
+      dispatchPointer(svg, "pointerup", { clientY: 112, shiftKey: true });
+      same(seen, ["input:62", "change:62"], "release commits");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: double-click resets to data-default, input then change; the tick marks the default", () => {
+    const { el, api, seen, svg, cleanup } = knobFixture('data-min="0" data-max="25000" data-step="500" data-value="14000" data-default="10000"');
+    const off = knobFixture('data-min="0" data-max="100" data-value="80" data-default="20" disabled');
+    const far = knobFixture('data-min="0" data-max="100" data-value="80" data-default="999"');
+    try {
+      same(api.value, 14000, "data-default does not change the starting value");
+      // the tick sits just outside the arc (radius 33) at the default's angle
+      const angle = ((135 + (10000 / 25000) * 270) * Math.PI) / 180;
+      const tick = el.querySelector(".k-def");
+      near(Number(tick.getAttribute("x1")), 38 + 36 * Math.cos(angle), 1e-6, "tick x1");
+      near(Number(tick.getAttribute("y1")), 38 + 36 * Math.sin(angle), 1e-6, "tick y1");
+      near(Number(tick.getAttribute("x2")), 38 + 38 * Math.cos(angle), 1e-6, "tick x2");
+      svg.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      same(seen, ["input:10000", "change:10000"], "reset events");
+      same(el.querySelector(".val").textContent, "10,000", "number after the reset");
+      svg.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      same(seen.length, 2, "a double-click at the default fires nothing");
+      off.svg.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      same([off.api.value, off.seen], [80, []], "a disabled knob ignores the double-click");
+      far.svg.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      same(far.api.value, 100, "an out-of-range default is clamped, like data-value");
+    } finally {
+      cleanup();
+      off.cleanup();
+      far.cleanup();
+    }
+  });
+
+  check("knob: without data-default, double-click resets to the initial value", () => {
+    const { api, seen, svg, cleanup } = knobFixture('data-min="0" data-max="100" data-value="42"');
+    try {
+      api.set(80);
+      pressKey(svg, "ArrowUp");
+      seen.length = 0;
+      svg.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      same(seen, ["input:42", "change:42"], "reset events");
+      same(api.value, 42, "value");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: arrows step, PageUp/PageDown move ten steps, Home/End jump; input then change", () => {
+    const { api, seen, svg, cleanup } = knobFixture('data-min="0" data-max="1" data-step="0.05" data-value="0.5"');
+    try {
+      for (const [key, expected] of [["ArrowUp", 0.55], ["ArrowRight", 0.6], ["ArrowDown", 0.55], ["ArrowLeft", 0.5], ["PageDown", 0], ["PageUp", 0.5], ["End", 1], ["Home", 0]]) {
+        seen.length = 0;
+        pressKey(svg, key);
+        same(api.value, expected, `value after ${key}`);
+        same(seen, [`input:${expected}`, `change:${expected}`], `events after ${key}`);
+      }
+      seen.length = 0;
+      pressKey(svg, "ArrowDown");
+      same(seen, [], "no event at the bound");
+      const other = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+      svg.dispatchEvent(other);
+      assert(!other.defaultPrevented, "other keys are left alone");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: exact entry is a grouped text editor: 16500 typed shows 16,500; Enter commits", () => {
+    const { el, api, seen, cleanup } = knobFixture('data-label="alert threshold" data-min="0" data-max="25000" data-step="500" data-value="14000"');
+    const fine = knobFixture('data-min="0" data-max="1" data-step="0.05" data-value="0.8"');
+    try {
+      const num = el.querySelector(".val");
+      const input = openEditor(el);
+      same(input.type, "text", "the editor is a text field: a number input cannot show commas");
+      same(input.getAttribute("role"), "spinbutton", "numberInput gives it a spinbutton role");
+      same(input.value, "14,000", "the editor opens on the grouped value");
+      assert(!!input.wonkNumber, "the editor is wired by wonk.numberInput");
+      assert(!el.contains(num), "the editor replaces the number");
+      typeInto(input, "16500");
+      same(input.value, "16,500", "typed digits are grouped");
+      same([api.value, seen], [14000, []], "typing fires none of the knob's events");
+      pressKey(input, "Enter");
+      same(seen, ["input:16500", "change:16500"], "Enter commits once");
+      assert(!el.querySelector("input.val-edit"), "Enter closes the editor");
+      same(num.textContent, "16,500", "the number shows the committed value");
+      assert(el.querySelector(".val-wrap").firstElementChild === num, "the number is back in place");
+      // a typed off-step value snaps on commit, like set()
+      typeInto(openEditor(el), "16700");
+      pressKey(el.querySelector("input.val-edit"), "Enter");
+      same(api.value, 16500, "16,700 snaps to the 500 step");
+      // Escape cancels
+      seen.length = 0;
+      typeInto(openEditor(el), "20000");
+      pressKey(el.querySelector("input.val-edit"), "Escape");
+      same([api.value, seen, !!el.querySelector("input.val-edit")], [16500, [], false], "Escape closes and commits nothing");
+      // blur commits
+      const blurred = openEditor(el);
+      typeInto(blurred, "2000");
+      blurred.dispatchEvent(new FocusEvent("blur"));
+      same([api.value, seen, !!el.querySelector("input.val-edit")], [2000, ["input:2000", "change:2000"], false], "blur commits");
+      // decimals: the editor opens with the step's decimals
+      same(openEditor(fine.el).value, "0.80", "decimal seed");
+      typeInto(fine.el.querySelector("input.val-edit"), "0.65");
+      pressKey(fine.el.querySelector("input.val-edit"), "Enter");
+      same([fine.api.value, fine.el.querySelector(".val").textContent], [0.65, "0.65"], "decimal commit");
+    } finally {
+      cleanup();
+      fine.cleanup();
+    }
+  });
+
+  check("knob: an out-of-range, empty, or malformed draft keeps the editor open, as typed, and commits nothing", () => {
+    const { el, api, seen, cleanup } = knobFixture('data-min="0" data-max="25000" data-step="500" data-value="14000"');
+    try {
+      const input = openEditor(el);
+      for (const [draft, shown] of [["99999", "99,999"], ["", ""], ["12,5", "12,5"], ["-500", "-500"]]) {
+        if (draft.includes(",")) {
+          input.value = draft; // a paste: malformed grouping is not repaired
+          input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+        } else {
+          typeInto(input, draft);
+        }
+        pressKey(input, "Enter");
+        assert(el.querySelector("input.val-edit") === input, `Enter on "${draft}" keeps the editor open`);
+        same(input.value, shown, "the draft stays as typed");
+        assert(!input.checkValidity(), `"${draft}" is reported invalid`);
+        input.dispatchEvent(new FocusEvent("blur"));
+        assert(el.querySelector("input.val-edit") === input, `blur on "${draft}" keeps the editor open`);
+      }
+      same([api.value, seen], [14000, []], "nothing committed");
+      same(el.querySelector("svg").getAttribute("aria-valuenow"), "14000", "aria-valuenow unchanged");
+      pressKey(input, "Escape");
+      assert(!el.querySelector("input.val-edit"), "Escape still closes it");
+      same([api.value, seen, el.querySelector(".val").textContent], [14000, [], "14,000"], "the value is intact");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("numberInput: wonk.numberInput is wonkControls.numberInput, and groups without the pack's help", () => {
+    assert(typeof wonk.numberInput === "function", "wonk.numberInput is exported by wonk.js");
+    assert(wonk.numberInput === wonkControls.numberInput, "wonkControls.numberInput must be the same function");
+    const { host, cleanup } = withFixture('<input value="25000">');
+    try {
+      const input = host.querySelector("input");
+      const api = wonk.numberInput(input, { min: 0, max: 30000, step: 1000 });
+      same([input.value, api.value, api.valid], ["25,000", 25000, true], "grouped, numeric, valid");
+      assert(wonkControls.numberInput(input) === api, "either name returns the one handle");
+      let threw = false;
+      try {
+        wonk.numberInput(input.parentElement);
+      } catch (error) {
+        threw = error instanceof TypeError;
+      }
+      assert(threw, "a non-input throws a TypeError");
+      api.destroy();
+      same(input.value, "25000", "destroy restores the plain number");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: the number and aria update at once; the pointer and arc glide after (about 55ms)", () => {
+    const { el, api, svg, cleanup } = knobFixture('data-min="0" data-max="100" data-value="0" data-unit="%"');
+    try {
+      withFrames(window, (frames) => {
+        api.set(100);
+        const began = performance.now();
+        same(el.querySelector(".val").textContent, "100", "the number is already the new value");
+        same([svg.getAttribute("aria-valuenow"), svg.getAttribute("aria-valuetext")], ["100", "100 %"], "aria is already the new value");
+        same([pointerAngle(el), arcShare(el)], [-135, 0], "the dial has not moved yet");
+        same(frames.requested.length, 1, "one frame requested");
+        api.set(40);
+        api.set(100);
+        same(frames.requested.length, 1, "more changes during a glide share its frame");
+        // one time constant later the dial has covered 1 - 1/e of the way
+        frames.run(began + 55);
+        near(arcShare(el), 1 - Math.exp(-1), 0.02, "arc after 55ms");
+        near(pointerAngle(el), -135 + (1 - Math.exp(-1)) * 270, 6, "pointer after 55ms");
+        same(frames.requested.length, 2, "the glide asks for the next frame");
+        // a frame stamped before the last one must not move the dial backwards
+        const held = arcShare(el);
+        frames.run(began);
+        same(arcShare(el), held, "an early timestamp holds the pose");
+        frames.run(began + 5000);
+        same([pointerAngle(el), arcShare(el)], [135, 1], "the glide lands exactly on the value");
+        same(frames.pending.size, 0, "a settled dial requests no more frames");
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: destroy() cancels the glide and an open editor, and commits neither", () => {
+    const { el, api, seen, cleanup } = knobFixture('data-min="0" data-max="100" data-value="0"');
+    try {
+      withFrames(window, (frames) => {
+        api.set(100);
+        const [pending] = frames.requested;
+        same(pointerAngle(el), -135, "mid-glide: the dial still shows the old value");
+        typeInto(openEditor(el), "55");
+        seen.length = 0;
+        api.destroy();
+        assert(frames.cancelled.includes(pending), "destroy() must cancel the pending animation frame");
+        same(frames.pending.size, 0, "no frame left to run");
+        same([pointerAngle(el), arcShare(el)], [135, 1], "the dial is left drawn at its value, not mid-glide");
+      });
+      assert(!el.querySelector("input.val-edit"), "destroy() closes the editor");
+      same([el.querySelector(".val").textContent, seen], ["100", []], "the draft is dropped, no event fires");
+      assert(el.wonkKnob === undefined, "el.wonkKnob is cleared");
+      const again = wonk.knob(el);
+      assert(again !== api && el.wonkKnob === again, "the element can be wired again");
+      same(el.querySelectorAll("svg").length, 1, "re-wiring replaces the old dial");
+    } finally {
+      cleanup();
+    }
+  });
+
+  check("knob: reduced motion poses the dial at once; base wonk.js alone has the grouped editor", async () => {
+    const iso = await loadIsolatedWonk();
+    try {
+      const { win, doc } = iso;
+      assert(win.wonkControls === undefined, "the isolated page loads wonk.js only");
+      doc.body.innerHTML = '<div data-wonk-knob data-min="0" data-max="25000" data-step="500" data-value="0"></div>';
+      const el = doc.body.firstElementChild;
+      const api = win.wonk.knob(el);
+      const seen = [];
+      el.addEventListener("change", (e) => seen.push(e.detail.value));
+      withFrames(win, (frames) => {
+        // motion allowed: the dial waits for a frame
+        api.set(25000);
+        same([frames.requested.length, pointerAngle(el)], [1, -135], "with motion, a change starts a glide");
+        // the preference flips mid-glide: the next frame lands on the value and stops
+        iso.setReduced(true);
+        frames.run(win.performance.now() + 16);
+        same([pointerAngle(el), arcShare(el), frames.pending.size], [135, 1, 0], "reduced motion ends a glide in flight");
+        // reduced motion: no frame at all
+        const before = frames.requested.length;
+        api.set(12500);
+        same([pointerAngle(el), arcShare(el)], [0, 0.5], "the dial is posed in the same task");
+        same(frames.requested.length, before, "no animation frame is requested");
+        same(el.querySelector(".val").textContent, "12,500", "the number updates as always");
+        // motion comes back: glides resume
+        iso.setReduced(false);
+        api.set(0);
+        same([frames.requested.length, pointerAngle(el)], [before + 1, 0], "with motion again, the dial waits for a frame");
+        frames.run(win.performance.now() + 5000);
+      });
+      // exact entry needs nothing from wonk-controls.js
+      el.querySelector(".val").click();
+      const input = el.querySelector("input.val-edit");
+      assert(input, "the editor opens on a page without wonk-controls.js");
+      input.value = "16500";
+      input.dispatchEvent(new win.InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+      same(input.value, "16,500", "grouped by wonk.numberInput");
+      input.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      same([api.value, seen], [16500, [16500]], "Enter commits");
+    } finally {
+      iso.cleanup();
     }
   });
 
