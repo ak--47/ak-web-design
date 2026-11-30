@@ -36,9 +36,10 @@ const SUITES = [
   { name: "study-baseline", page: "/demo/compare.html", global: "wonkStudyChecks" },
   { name: "refined", page: "/demo/refined.html", global: "wonkRefinedChecks" },
   { name: "studio", page: "/demo/studio.html", global: "wonkStudioChecks" },
+  { name: "field", page: "/demo/field.html", global: "wonkFieldChecks" },
   {
     name: "template", page: "/templates/app.html", smoke: true,
-    selectors: [".wonk-shell", "button.wonk-stat", ".wonk-table", "[data-wonk-radio] .wonk-radio-scope", "#trend-chart > [role='img']"],
+    selectors: [".wonk-shell", "button.wonk-stat", ".wonk-table", "[data-wonk-radio] .wonk-radio-scope", "#trend-chart > [role='img']", ".wonk-field-plot canvas"],
   },
 ];
 

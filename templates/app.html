@@ -10,8 +10,10 @@
 <!--
   WONK starter. Copy this file next to a copy of WONK's assets folder.
   1. pick one pair for the app: data-pair on <html> (references/pairs.md).
-  2. replace the fixtures (DEALS, LAST_WEEK) in the app script at the end.
+  2. replace the fixtures (DEALS, LAST_WEEK, ACTIVITY) in the app script at the end.
   3. delete the radio blocks if the app has no radio.
+  4. delete the field blocks (the #activity section, its script block, and
+     the four "field:" tags below) if the app has no 3D field.
   Markup for every class: references/components.md. Copy rules:
   references/hierarchy.md.
 -->
@@ -22,6 +24,9 @@
 <link rel="stylesheet" href="../assets/wonk.css">
 <link rel="stylesheet" href="../assets/wonk-data.css">
 <link rel="stylesheet" href="../assets/wonk-motion.css">
+<!-- field: delete with the field block. wonk-controls styles its two switches. -->
+<link rel="stylesheet" href="../assets/wonk-controls.css">
+<link rel="stylesheet" href="../assets/wonk-field.css">
 <!-- radio: delete with the radio block -->
 <link rel="stylesheet" href="../assets/wonk-radio.css">
 <!-- charts: d3, then Plot, both before wonk-charts.js -->
@@ -31,6 +36,9 @@
 <script defer src="../assets/wonk-data.js"></script>
 <script defer src="../assets/wonk-motion.js"></script>
 <script defer src="../assets/wonk-charts.js"></script>
+<!-- field: delete with the field block -->
+<script defer src="../assets/wonk-controls.js"></script>
+<script defer src="../assets/wonk-field.js"></script>
 <!-- radio: delete with the radio block -->
 <script defer src="../assets/wonk-radio.js"></script>
 </head>
@@ -42,6 +50,7 @@
     <a class="wonk-navlink active" href="#overview" aria-current="page">Overview</a>
     <a class="wonk-navlink" href="#records">Deals</a>
     <a class="wonk-navlink" href="#trend">Trend</a>
+    <a class="wonk-navlink" href="#activity">Activity</a>
   </nav>
 
   <div>
@@ -128,6 +137,40 @@
           </div>
         </div>
       </section>
+
+      <!-- field: delete this section if the app has no 3D field (references/field.md) -->
+      <section class="wonk-section" id="activity" aria-label="Activity">
+        <div class="wonk-rack">
+          <header class="wonk-rack-head">
+            <h2 id="activity-answer">&mdash;</h2>
+            <span class="wonk-label">Touches by owner and hour</span>
+          </header>
+          <div class="wonk-rack-body">
+            <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>Made-up calls and emails from this file. Height = touches per hour. Colour = share with no reply.</span></p>
+            <div class="wonk-row">
+              <fieldset class="wonk-segmented" id="activity-form">
+                <legend class="wonk-label">Form</legend>
+                <div class="wonk-segmented-track">
+                  <label><input type="radio" name="activity-form" value="ridge" checked><span>Ridges</span></label>
+                  <label><input type="radio" name="activity-form" value="columns"><span>Columns</span></label>
+                </div>
+              </fieldset>
+              <fieldset class="wonk-segmented" id="activity-look">
+                <legend class="wonk-label">View</legend>
+                <div class="wonk-segmented-track">
+                  <label><input type="radio" name="activity-look" value="flat"><span>Flat</span></label>
+                  <label><input type="radio" name="activity-look" value="raised" checked><span>3D</span></label>
+                </div>
+              </fieldset>
+            </div>
+            <div id="activity-field"></div>
+            <div id="activity-time"></div>
+            <p class="wonk-field-readout" id="activity-readout" aria-live="polite"></p>
+            <div id="activity-legend"></div>
+          </div>
+        </div>
+      </section>
+      <!-- field: end of the section -->
 
       <section class="wonk-section" id="states" aria-labelledby="states-title">
         <h2 id="states-title">Empty, stale, and error states</h2>
@@ -345,6 +388,92 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onClick: openWeek,
   });
+
+  // ---- field: touches by owner and hour, one day at a time. Delete this block with the #activity section. ----
+  // fixture: made-up counts from a seeded generator. Replace ACTIVITY with your data:
+  // one { touches, quiet } per day, each an array of OWNERS.length * HOURS counts, index = row * HOURS + hour.
+  const OWNERS = ["Park", "Ortiz", "Lee", "Sam", "Dana"]; // row 0 is the far row
+  const HOURS = 12; // 07:00 to 18:00 UTC
+  const FIRST_DAY = Date.parse("2026-09-01");
+  let seed = 47;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const ACTIVITY = Array.from({ length: 24 }, (_, d) => {
+    const weekend = [0, 6].includes(new Date(FIRST_DAY + d * DAY).getUTCDay());
+    const touches = [];
+    const quiet = []; // touches with no reply
+    OWNERS.forEach((_, r) => {
+      for (let h = 0; h < HOURS; h++) {
+        const busy = Math.exp(-0.5 * ((h - 2 - r * 1.7) / 1.6) ** 2); // each owner peaks at another hour
+        const n = Math.round((weekend ? 1 : 3 + 24 * busy) * (0.7 + 0.6 * random()) * (1 + d / 40));
+        touches.push(n);
+        quiet.push(Math.round(n * (0.04 + 0.04 * r + (h > 8 ? 0.2 : 0)) * (0.6 + 0.8 * random())));
+      }
+    });
+    return { touches, quiet };
+  });
+
+  const QUIET_EDGES = [0.1, 0.2, 0.3, 0.4, 0.5]; // share with no reply -> band 0..5
+  const bandOf = (share) => QUIET_EDGES.filter((edge) => share >= edge).length;
+  const dayMs = (d) => FIRST_DAY + d * DAY;
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+  const dayLabel = (d) => `${weekday.format(dayMs(d))} ${fmt.date(dayMs(d))}`;
+  const hourLabel = (h) => `${String(h + 7).padStart(2, "0")}:00`;
+  const IDLE = "Move over the chart, or focus it and use the arrow keys, to read one cell.";
+  let day = -1;
+  let picked = null;
+
+  function showDay() {
+    const { touches, quiet } = ACTIVITY[day];
+    const total = (list) => list.reduce((a, b) => a + b, 0);
+    $("activity-answer").textContent = `${dayLabel(day)}: ${fmt.num(total(touches))} touches, ${fmt.num(total(quiet))} with no reply`;
+  }
+  function showCell() {
+    if (!picked) { $("activity-readout").textContent = IDLE; return; }
+    const i = picked.row * HOURS + picked.col;
+    const { touches, quiet } = ACTIVITY[day];
+    $("activity-readout").textContent = `${dayLabel(day)} / ${OWNERS[picked.row]} / ${hourLabel(picked.col)} / ${fmt.num(touches[i])} touches / ${fmt.num(quiet[i])} with no reply (${fmt.pct(quiet[i] / touches[i])})`;
+  }
+  // the field at a fractional day: playback glides between whole days
+  function frameAt(t) {
+    const a = ACTIVITY[Math.floor(t)];
+    const b = ACTIVITY[Math.ceil(t)];
+    const mix = (key, i) => a[key][i] + (b[key][i] - a[key][i]) * (t - Math.floor(t));
+    const value = a.touches.map((_, i) => mix("touches", i));
+    return { value, band: value.map((v, i) => bandOf(v ? mix("quiet", i) / v : 0)) };
+  }
+
+  const RAISED = { rise: 1, yaw: -28, pitch: 38, scale: 0.6 };
+  const FLAT = { rise: 0, yaw: 0, pitch: 90 };
+  const activity = wonkField.field($("activity-field"), {
+    label: "Touches per hour by owner for the day on the time strip. Height is touches, colour is the share with no reply. Arrow keys read one cell.",
+    cols: HOURS,
+    rows: OWNERS.length,
+    max: Math.max(...ACTIVITY.flatMap((d) => d.touches)), // one scale for every day
+    rowDepth: 1.6,
+    colLabel: hourLabel,
+    rowLabel: (r) => OWNERS[r],
+    colTicks: [0, 3, 6, 9],
+    rowTicks: OWNERS.map((_, r) => r),
+    format: (v) => fmt.num(Math.round(v)),
+    onPick(cell) { picked = cell; showCell(); },
+  });
+  activity.view(RAISED, { immediate: true });
+  wonkField.legend($("activity-legend"), { title: "No reply", labels: ["<10%", "10-20%", "20-30%", "30-40%", "40-50%", "50%+"] });
+  wonkField.time($("activity-time"), {
+    label: `Day shown, ${fmt.date(dayMs(0))} to ${fmt.date(dayMs(ACTIVITY.length - 1))}`,
+    count: ACTIVITY.length,
+    totals: ACTIVITY.map((d) => d.touches.reduce((a, b) => a + b, 0)),
+    valueText: dayLabel,
+    major: [{ index: 0, text: fmt.date(dayMs(0)) }],
+    minor: ACTIVITY.map((_, d) => d).filter((d) => new Date(dayMs(d)).getUTCDay() === 1), // Mondays
+    onTime(t, info) {
+      if (info.index !== day) { day = info.index; showDay(); }
+      activity.set(frameAt(t));
+      if (info.settled) showCell();
+    },
+  });
+  $("activity-form").addEventListener("change", (e) => activity.setMode(e.target.value));
+  $("activity-look").addEventListener("change", (e) => activity.view(e.target.value === "flat" ? FLAT : RAISED));
 });
 </script>
 

@@ -43,6 +43,9 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | empty, stale, failed result | `.wonk-state` + `data-state` | — | [data-tools.md § state copy](data-tools.md#state-copy-must-identify-the-cause) |
 | chart | a container element | `wonkCharts.plot(el, build, opts)` | [charts.md § wonkCharts.plot](charts.md#theming-plot-from-tokens-wonkchartsplot) |
 | sparkline | — | `wonk.spark(el, values)` | [charts.md § sparklines](charts.md#sparklines) |
+| 3D field: ridges, columns, or flat | a container element (gets `.wonk-field-plot`), `.wonk-field-readout` | `wonkField.field(el, opts)`, `.set(data)`, `.setMode(mode)`, `.view(view)` | [field.md § the field](field.md#the-field-wonkfieldfieldel-options) |
+| colour band legend | a container element (gets `.wonk-field-legend`) | `wonkField.legend(el, { title, labels })`, `wonkField.bands()` | [field.md § colour bands](field.md#colour-bands-and-the-legend) |
+| time strip with Play | a container element (gets `.wonk-time`) | `wonkField.time(el, opts)` | [field.md § the time strip](field.md#the-time-strip-wonkfieldtimeel-options) |
 | code block | `.wonk-pre` > `code[data-language]` | auto (`wonkCode.init(scope)`) | [code.md § markup](code.md#markup-contract) |
 | JSON editor | `.wonk-json-editor` | `wonkCode.jsonEditor(el)` | [code.md § markup](code.md#markup-contract) |
 | knob | `.wonk-knob` | `wonk.knob(el)` | [instruments.md](instruments.md) |

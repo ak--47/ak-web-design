@@ -12,7 +12,8 @@ live demo: **[ak--47.github.io/ak-web-design](https://ak--47.github.io/ak-web-de
 
 start a new app from [`templates/app.html`](templates/app.html) ([install](#install),
 step 3). it ships the responsive shell, theme toggle, drillable stats, a
-records table, a chart, state recipes, and the radio dock.
+records table, a chart, a 3D field with a time strip, state recipes, and the
+radio dock.
 
 visit the live demo above, or serve this directory locally and open
 `/demo/index.html`.
@@ -30,7 +31,8 @@ npm test                    # every check suite, headless
 | [data workbench](demo/workbench.html) | source meters, draft query controls, applied filters, sorting, selection, JSON download, record inspector |
 | [motion](demo/motion.html) | eight replayable state-change effects and browser checks |
 | [radio](demo/radio.html) | shuffle player on a public GCS bucket, dock variant, browser checks |
-| [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, radio dock |
+| [field and time](demo/field.html) | a 3D field as ridges or columns, flat or raised, with a legend, a readout, a table fold, and a time strip that plays through days; time as depth with one ridge per day; browser checks |
+| [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, 3D field with a time strip, radio dock |
 | [refined components](demo/refined.html) | saved dice palettes, grouped console fader, inline drills, compact records, shared motion, large symbol shuffle |
 | [instrument studies](demo/studio.html) | prototypes only, rounds 11-14: two knobs, two fader banks, two 3D fields, two views of time. nothing here ships until chosen |
 
@@ -178,6 +180,7 @@ media-src 'self' https://storage.googleapis.com
 | motion | `wonk-motion.css`, `wonk-motion.js` | `wonk-tokens.css` only | [motion.md](references/motion.md) |
 | code + json editor | `wonk-code.css`, `wonk-code.js`, `assets/vendor/prism/*` | `wonk-tokens.css`, `wonk.css` | [code.md](references/code.md) |
 | charts | `wonk-charts.js`, `assets/vendor/d3/*`, `assets/vendor/plot/*` | `wonk-tokens.css`, `wonk.css`; `wonk-data.js` for the sortable table view | [charts.md](references/charts.md) |
+| field and time strip | `wonk-field.css`, `wonk-field.js` | `wonk.css`, `wonk.js`; the instruments pack for the Ridges / Columns and Flat / 3D switches; the data pack for the table recipe | [field.md](references/field.md) |
 | radio | `wonk-radio.css`, `wonk-radio.js` | `wonk-tokens.css`, `wonk.css` (not `wonk.js`) | [radio.md](references/radio.md) |
 | fonts | `wonk-fonts.css`, `assets/fonts/*` | nothing; load it first | [install](#install) |
 
@@ -200,6 +203,7 @@ Plot):
 <link rel="stylesheet" href="/wonk/wonk-data.css">
 <link rel="stylesheet" href="/wonk/wonk-motion.css">
 <link rel="stylesheet" href="/wonk/wonk-code.css">
+<link rel="stylesheet" href="/wonk/wonk-field.css">
 <link rel="stylesheet" href="/wonk/wonk-radio.css">
 <script defer src="/wonk/vendor/prism/prism-core.min.js"></script>
 <script defer src="/wonk/vendor/prism/prism-markup.min.js"></script>
@@ -217,6 +221,7 @@ Plot):
 <script defer src="/wonk/wonk-motion.js"></script>
 <script defer src="/wonk/wonk-code.js"></script>
 <script defer src="/wonk/wonk-charts.js"></script>
+<script defer src="/wonk/wonk-field.js"></script>
 <script defer src="/wonk/wonk-radio.js"></script>
 ```
 
@@ -481,6 +486,7 @@ any failure or uncaught page error. the GitHub Pages deploy runs it first.
 | `studies` | `demo/review.html` | `wonkStudyChecks`: selected reading, editing and workspace interactions |
 | `study-baseline` | `demo/compare.html` | `wonkStudyChecks`: approved baseline contracts |
 | `studio` | `demo/studio.html` | `wonkStudioChecks`: prototype knobs, data scope, fader banks, 3D field picking, time strip |
+| `field` | `demo/field.html` | `wonkFieldChecks`: option validation, picking in both modes, live mode switch, keyboard reading, flat and raised views, drag, legend repaint, time strip scrub and play, table recipe, lifecycle |
 
 the console path still works: serve the repo, open the page, and run
 `await wonkControlsChecks.run()` (or any global above); it returns
@@ -549,5 +555,6 @@ all galleries now request IBM Plex Mono. no code-section font override is needed
 | [references/motion.md](references/motion.md) | eight one-shot effects, cancellation, reduced motion |
 | [references/code.md](references/code.md) | Prism vendoring, syntax highlighting, the JSON editor |
 | [references/charts.md](references/charts.md) | Observable Plot theming, validated palettes |
+| [references/field.md](references/field.md) | the 3D field (ridges, columns, flat), colour bands, the time strip |
 | [references/adapters.md](references/adapters.md) | Tailwind, shadcn/Radix, vanilla wiring |
 | [references/easter-eggs.md](references/easter-eggs.md) | hidden things, microcopy voice |

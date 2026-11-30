@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" class="wonk" data-pair="metathesis">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WONK / field and time</title>
+  <link rel="icon" href="data:,">
+  <script>try{var t=localStorage.getItem("wonk-theme");if(t==="paper"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.setAttribute("data-theme","paper")}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/wonk-fonts.css">
+  <link rel="stylesheet" href="../assets/wonk-tokens.css">
+  <link rel="stylesheet" href="../assets/wonk.css">
+  <link rel="stylesheet" href="../assets/wonk-controls.css">
+  <link rel="stylesheet" href="../assets/wonk-data.css">
+  <link rel="stylesheet" href="../assets/wonk-field.css">
+  <script defer src="../assets/wonk.js"></script>
+  <script defer src="../assets/wonk-controls.js"></script>
+  <script defer src="../assets/wonk-data.js"></script>
+  <script defer src="../assets/wonk-field.js"></script>
+  <script defer src="field.js"></script>
+  <script defer src="field-checks.js"></script>
+  <style>
+    .field-page { max-width: 72rem; margin: auto; padding: 24px; }
+    .field-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--ak-hairline); }
+    .field-brand { display: flex; align-items: center; gap: 12px; }
+    .wonk .field-page h1 { margin: 0; font-size: 23px; }
+    .field-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+    .field-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-block: 16px; }
+    .field-page section { margin-top: 32px; min-width: 0; scroll-margin-top: 16px; }
+    .wonk .field-page h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .field-sub { margin: 0 0 12px; color: var(--ak-ink-2); font-size: 14px; line-height: 1.5; }
+    .field-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin: 16px 0 12px; }
+    .field-controls .wonk-segmented { margin: 0; }
+    .field-check { display: inline-flex; align-items: center; gap: var(--ak-s2); min-height: 44px; font-size: 14px; color: var(--ak-ink-2); cursor: pointer; }
+    .field-page .wonk-fold { margin-top: 12px; }
+    /* the table sits in the fold without .body: .body caps prose at 65ch */
+    .field-page .wonk-fold > #services-table { margin-top: var(--ak-s2); }
+    .field-hint { margin: 16px 0 0; color: var(--ak-ink-2); font: 12px/1.6 var(--ak-font-mono); }
+    .field-footer { color: var(--ak-ink-2); font: 12px/1.6 var(--ak-font-mono); padding-top: 32px; }
+    @media (max-width: 480px) { .field-page { padding: 16px; } .field-tools { width: 100%; } }
+  </style>
+</head>
+<body>
+<main class="field-page">
+  <header class="field-head">
+    <div class="field-brand"><button type="button" class="wonk-glyph" aria-label="Cycle symbols" data-tip="Cycle symbols"><span data-wonk-glyph data-glyph-idle="0" aria-hidden="true">&#8767;</span></button><h1>Field and time</h1></div>
+    <div class="field-tools"><div data-wonk-palette></div><button type="button" class="wonk-btn" data-wonk-theme-toggle>Paper</button></div>
+  </header>
+  <nav class="field-nav" aria-label="Galleries and sections"><a href="#services">Services by hour</a><a href="#days">Time as depth</a><a href="index.html">Component library</a><a href="instruments.html">Instruments</a><a href="refined.html">Refined components</a></nav>
+
+  <section id="services" aria-labelledby="services-answer">
+    <h2 id="services-answer"></h2>
+    <p class="field-sub" id="services-sub"></p>
+    <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>Events per hour for 8 services, 60 days from 2026-09-01, seeded in demo/field.js. No backend requests.</span></p>
+    <div class="field-controls">
+      <fieldset class="wonk-segmented" id="services-form">
+        <legend class="wonk-label">Form</legend>
+        <div class="wonk-segmented-track">
+          <label><input type="radio" name="services-form" value="ridge" checked><span>Ridges</span></label>
+          <label><input type="radio" name="services-form" value="columns"><span>Columns</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="wonk-segmented" id="services-look">
+        <legend class="wonk-label">View</legend>
+        <div class="wonk-segmented-track">
+          <label><input type="radio" name="services-look" value="flat"><span>Flat</span></label>
+          <label><input type="radio" name="services-look" value="raised" checked><span>3D</span></label>
+        </div>
+      </fieldset>
+      <label class="field-check"><span class="wonk-toggle"><input type="checkbox" id="services-ghost" checked><span class="track"></span></span><span>Mark the week before on columns</span></label>
+    </div>
+    <div id="services-field"></div>
+    <div id="services-time"></div>
+    <p class="wonk-field-readout" id="services-readout" aria-live="polite"></p>
+    <div id="services-legend"></div>
+    <details class="wonk-fold" id="services-fold">
+      <summary>Read this day as a table</summary>
+      <div id="services-table"></div>
+    </details>
+    <p class="field-hint">Height = events per hour, on one scale, with no perspective. Colour = error rate. Drag the chart to turn it. On columns, a thin outline above a column means the value 7 days earlier was higher, and a notch means it was lower.</p>
+  </section>
+
+  <section id="days" aria-labelledby="days-answer">
+    <h2 id="days-answer"></h2>
+    <p class="field-sub" id="days-sub"></p>
+    <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>The same 60 days, all services added up by hour. One ridge per day, the oldest day at the back.</span></p>
+    <div id="days-field"></div>
+    <div id="days-time"></div>
+    <p class="wonk-field-readout" id="days-readout" aria-live="polite"></p>
+    <div id="days-legend"></div>
+    <p class="field-hint">The lit ridge is the day on the strip. Time as depth shows every day at once and gives up the split by service. Drag the chart to turn it.</p>
+  </section>
+
+  <footer class="field-footer">Local seeded fixture / no backend requests / wonk-field.js, references/field.md</footer>
+</main>
+</body>
+</html>
