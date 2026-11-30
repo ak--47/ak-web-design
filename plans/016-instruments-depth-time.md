@@ -40,14 +40,43 @@ round 15 does not answer the request.
 
 | ACT | Work | Status |
 |---|---|---|
-| ACT 1 | Knob v2 in the base (`wonk.knob`): arc look, 76px, 160px drag for the full range, Shift = 1/10 speed, double-click resets to `data-default`, pointer glide (off under reduced motion), grouped display and grouped exact entry. Move `numberInput` to `wonk.numberInput`; `wonkControls.numberInput` stays as the same function. Fixes FOUND 2, 3, 4, 8. | see log |
-| ACT 2 | Field pack: `assets/wonk-field.js` + `assets/wonk-field.css`. `wonkField.field` (modes `ridge` and `columns`, switchable live, Flat / 3D), `wonkField.time` (time strip with Play), `wonkField.legend`, optional Show table. `references/field.md`, `demo/field.html`, `demo/field-checks.js`, suite `field`. | see log |
-| ACT 3 | Template: a field panel with Ridges / Columns, Flat / 3D, and the time strip. | see log |
+| ACT 1 | Knob v2 in the base (`wonk.knob`): arc look, 76px, 160px drag for the full range, Shift = 1/10 speed, double-click resets to `data-default`, pointer glide (off under reduced motion), grouped display and grouped exact entry. Move `numberInput` to `wonk.numberInput`; `wonkControls.numberInput` stays as the same function. Fixes FOUND 2, 3, 4, 8. | TODO (brief below) |
+| ACT 2 | Field pack: `assets/wonk-field.js` + `assets/wonk-field.css`. `wonkField.field` (modes `ridge` and `columns`, switchable live, Flat / 3D), `wonkField.time` (time strip with Play), `wonkField.legend`, optional Show table. `references/field.md`, `demo/field.html`, `demo/field-checks.js`, suite `field`. | DONE (`10cfbcb`), AK has not reviewed it |
+| ACT 3 | Template: a field panel with Ridges / Columns, Flat / 3D, and the time strip. | DONE (`10cfbcb`), AK has not reviewed it |
 | ACT 4 | Strip in `wonk-controls`: `.wonk-strip` wired by `wonkControls.fader`, lamp meter with the shade option(s) AK picks in round 15. | blocked on round 15 |
-| ACT 5 | Fader pixel fixes in `wonk-controls.css`: px grip lines over a solid base, the same grip in Firefox (FOUND 5), `background-clip: padding-box` on the track (FOUND 9). | see log |
-| ACT 6 | Base scope: size the canvas by `devicePixelRatio`, resize only when the size changes (FOUND 1). | see log |
+| ACT 5 | Fader pixel fixes in `wonk-controls.css`: px grip lines over a solid base, the same grip in Firefox (FOUND 5), `background-clip: padding-box` on the track (FOUND 9). | DONE (`6f1813d`), Firefox not checked |
+| ACT 6 | Base scope: size the canvas by `devicePixelRatio`, resize only when the size changes (FOUND 1). | DONE (`6f1813d`), not checked on a 2x screenshot |
 | ACT 7 | Release: `VERSION` 0.6.0 and every asset header, `wonk.version`, `--wonk-version`, CHANGELOG, SKILL.md rules, cheatsheet, README packs and suites, instruments.md. Full `npm test`. Dark and paper screenshots. | TODO |
 | ACT 8 | Move the study pages to the shipped APIs, or mark them as a record, as rounds 08-10 did. Update `demo/REVIEW.md`. | TODO |
+
+## Notes on the field pack (ACT 2), for review
+
+- The root class is `.wonk-field-plot`. `.wonk-field` was already the base
+  form field in `wonk.css`.
+- Changes from the prototype: flat ridges pick by tile; `set()` no longer
+  cuts a Flat / 3D glide short; frame deltas are clamped; unknown option keys
+  throw; `colLabel` and `rowLabel` are required. The study files
+  `demo/studio-3d.js` and `demo/studio-time.js` still have the old behaviour.
+- The field is fitted to its full-height box, so on a wide canvas it fills
+  about 40% of the width. Decide with AK whether to fit to the data instead.
+- `npm run serve` lists six galleries and omits `refined`, `studio`, `field`.
+- `.wonk-fold > .body` caps content at 65ch, so a table in it is clipped.
+
+## ACT 1 brief (knob v2)
+
+Keep the shipped contract: markup, `data-*`, throwing validation, idempotent
+wiring, the handle, `input` / `change`, `pointercancel` never commits, keys,
+`disabled`, editor semantics, aria, and class names. Port from
+`demo/studio-knob.js` (`variant: "arc"`): the 76px arc look, 160px drag
+accumulated per move, Shift = 1/10 speed, double-click reset to `data-default`
+(else the initial value), a 55ms glide for pointer and arc only (number and
+aria update first; none under reduced motion; `destroy()` cancels it), grouped
+display, and a grouped exact editor. Move `numberInput` into `wonk.js` as
+`wonk.numberInput` and alias it from `wonkControls`. Merge the duplicate knob
+CSS rules and remove the dead `step * 10 || ...` fallback. Rewrite, do not
+delete, the knob checks in `demo/controls-checks.js` and `demo/base-checks.js`.
+Check every page with a knob after the size change: `demo/index.html`,
+`instruments.html`, `workbench.html`, `refined.html`, `templates/app.html`.
 
 ## Open questions
 
@@ -68,8 +97,10 @@ round 15 does not answer the request.
 
 ## Log
 
-- 2026-11-30: rounds 11-14 built and chosen. Round 15 built. `f0077e7` is the
-  first checkpoint. See `git log` on the branch for later commits.
+- 2026-11-30: rounds 11-14 built and chosen. Round 15 built. Commits:
+  `f0077e7` studies, `6f1813d` round 15 + ACT 5 + ACT 6, `10cfbcb` field pack
+  + template. `npm test`: 307 passed, 0 failed. Subagent delegation failed
+  twice out of three tries (model not registered); ACT 1 was not started.
 
 ## Resume prompt for the next session
 
@@ -80,10 +111,10 @@ Work on branch studio/instruments-depth-time. Do not push or merge.
 
 1. Ask me for the round 15 choice (strip meter shades) if the plan still
    lists it as OPEN. Then do ACT 4.
-2. Check the status column and the git log. Finish every ACT that is not
-   DONE, in order. Review ACT 1-3 against the approved prototypes in
-   demo/studio-knob.js, demo/studio-3d.js, and demo/studio-time.js before
-   you trust them: drag each control in the browser and compare.
+2. Do ACT 1 from the brief in the plan. Then review ACT 2-3 with me in the
+   browser (demo/field.html and the template's #activity panel) against the
+   approved prototypes in demo/studio.html. Read "Notes on the field pack"
+   and raise the fit-to-data question.
 3. Do ACT 7 (release 0.6.0) and ACT 8 last. Run the full npm test.
    Screenshot dark and paper. Report what you verified and what you did not.
 4. Answer QUES 2 and QUES 3 with me before you build them.
