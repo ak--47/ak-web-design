@@ -287,8 +287,8 @@ behaviour:
   write to an `aria-live` region only when `settled` is true. this is the
   [draft-state rule](instruments.md#the-hard-rule-change-commits-a-draft-it-never-runs-a-query)
   for time.
-- between whole steps the app decides what to draw. `demo/field.js` blends
-  the two neighbouring days linearly. words and numbers on the page always
+- between whole steps the app decides what to draw. the demo fixture
+  (`demo/field-fixture.js`) blends the two neighbouring days linearly. words and numbers on the page always
   come from a whole step.
 
 ## playback or time as depth

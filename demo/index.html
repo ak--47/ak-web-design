@@ -19,28 +19,29 @@
 
   Section names, in document order: chrome, hero, type, color,
   buttons, forms, badges, cards, table, tabs, overlays, code, charts,
-  live, nav, alerts, disclosure, exotic, empty, instruments, datatools,
-  drill, motion, footer, boot. footer has no script section; drill keeps
-  its script inline in its own section. boot runs every render*()
-  function once and wires the sidebar scrollspy.
+  field, live, nav, alerts, disclosure, exotic, empty, instruments,
+  datatools, drill, motion, footer, boot. footer has no script section;
+  drill keeps its script inline in its own section. boot runs every
+  render*() function once and wires the sidebar scrollspy.
 
   Validate the markers before committing: the count of "SECTION:"
   lines with the START word must equal the count with the END word
   (this intro paragraph mentions both words without being a marker).
 
-  Local fixtures only, nothing polls or calls a backend. instruments,
-  datatools, and motion below are compact inline samples; the full
-  interactive galleries are one click away: instruments.html,
-  workbench.html, motion.html. Don't duplicate those galleries here.
+  Local fixtures only, nothing polls or calls a backend. field,
+  instruments, datatools, and motion below are compact inline samples;
+  the full interactive galleries are one click away: field.html,
+  instruments.html, workbench.html, motion.html. Don't duplicate those
+  galleries here. The field section shares its fixture with field.html
+  (demo/field-fixture.js).
   ============================================================
 -->
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Space Grotesk (UI) + IBM Plex Mono 400/500/600/700 (the system's
      mono token, --ak-font-mono: labels, numbers, code, data,
      everywhere). See wonk-tokens.css. -->
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("wonk-theme");if(t==="paper"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.setAttribute("data-theme","paper")}catch(e){}</script>
+<link rel="stylesheet" href="../assets/wonk-fonts.css">
 
 <link rel="stylesheet" href="../assets/wonk-tokens.css">
 <link rel="stylesheet" href="../assets/wonk.css">
@@ -48,6 +49,7 @@
 <link rel="stylesheet" href="../assets/wonk-data.css">
 <link rel="stylesheet" href="../assets/wonk-motion.css">
 <link rel="stylesheet" href="../assets/wonk-code.css">
+<link rel="stylesheet" href="../assets/wonk-field.css">
 <link rel="stylesheet" href="catalog.css">
 
 <!-- charts pack vendor: d3 7.9.0, then Observable Plot 0.6.17 (it
@@ -82,6 +84,11 @@
 <script defer src="../assets/vendor/prism/prism-sql.min.js"></script>
 <script defer src="../assets/vendor/prism/prism-bash.min.js"></script>
 <script defer src="../assets/wonk-code.js"></script>
+<!-- field pack: wonkField.field / time / legend (needs wonk.js; its
+     Flat / 3D switch is .wonk-segmented from the instruments pack) -->
+<script defer src="../assets/wonk-field.js"></script>
+<!-- the seeded fixture of the field section, shared with field.html -->
+<script defer src="field-fixture.js"></script>
 <!-- browser-callable checks for wonk-code, not run automatically --
      see references/code.md, "browser checks" -->
 <script defer src="code-checks.js"></script>
@@ -108,6 +115,7 @@
     <a class="wonk-navlink" href="#overlays">Overlays</a>
     <a class="wonk-navlink" href="#code">Code</a>
     <a class="wonk-navlink" href="#charts">Charts</a>
+    <a class="wonk-navlink" href="#field">Field and time</a>
     <a class="wonk-navlink" href="#live">Live</a>
     <a class="wonk-navlink" href="#nav">Nav</a>
     <a class="wonk-navlink" href="#alerts">Alerts</a>
@@ -118,10 +126,17 @@
     <a class="wonk-navlink" href="#datatools">Data tools</a>
     <a class="wonk-navlink" href="#drill">Drill-down</a>
     <a class="wonk-navlink" href="#motion">Motion</a>
-    <div class="wonk-label" style="margin-top:var(--ak-s4)">Other galleries</div>
+    <div class="wonk-label" style="margin-top:var(--ak-s4)">Galleries</div>
+    <a class="wonk-navlink" href="instruments.html">Instruments gallery</a>
+    <a class="wonk-navlink" href="field.html">Field gallery</a>
+    <a class="wonk-navlink" href="workbench.html">Data workbench</a>
+    <a class="wonk-navlink" href="motion.html">Motion library</a>
     <a class="wonk-navlink" href="radio.html">Radio</a>
     <a class="wonk-navlink" href="refined.html">Refined components</a>
     <a class="wonk-navlink" href="../templates/app.html">App template</a>
+    <div class="wonk-label" style="margin-top:var(--ak-s4)">Design studies</div>
+    <a class="wonk-navlink" href="studio.html">Instrument studies</a>
+    <a class="wonk-navlink" href="review.html?chosen=1#workspace">Chosen layouts</a>
   </aside>
 
   <div>
@@ -132,7 +147,7 @@
         <span class="wonk-label" id="pair-name" data-wonk-secret="music is endlessly divisible">pair: metathesis</span>
       </div>
       <div class="wonk-row">
-        <div class="pair-picker" id="pair-picker" title="pick a pair"></div>
+        <div class="pair-picker" id="pair-picker" role="group" aria-label="Poster pair"></div>
         <div data-wonk-palette></div>
         <button class="wonk-btn" type="button" data-wonk-theme-toggle>Paper</button>
       </div>
@@ -148,10 +163,13 @@
         <p style="max-width:44ch">Minimal structure. Maximal color and texture, in defined slots.
         Music is endlessly divisible; so is a UI. Start with the base components, then open a working gallery.</p>
         <nav class="demo-row" aria-label="Specialized galleries">
+          <a class="wonk-btn wonk-btn--primary" href="#field">See the 3D field</a>
+          <a class="wonk-btn" href="field.html">Field gallery</a>
           <a class="wonk-btn" href="instruments.html">Instruments</a>
           <a class="wonk-btn" href="workbench.html">Data workbench</a>
           <a class="wonk-btn" href="motion.html">Motion library</a>
         </nav>
+        <p class="demo-new"><span class="wonk-badge">New in 0.6.0</span> <span>An <a href="#instr-knob">arc knob</a>, <a href="#instr-strip">channel strips</a> with lamp meters, and a <a href="#field">3D field with a time strip</a>.</span></p>
         <svg id="hero-wave" viewBox="0 0 800 90" preserveAspectRatio="none"
              style="width:100%; height:90px; display:block; margin-top:var(--ak-s6)" aria-hidden="true"></svg>
       </section>
@@ -530,11 +548,51 @@ order by latency desc;</code></pre>
       </section>
       <!-- SECTION:charts END -->
 
+      <hr class="wonk-rule">
+
+      <!-- SECTION:field START -->
+      <section class="demo-section wonk-reveal" id="field">
+        <div class="wonk-label">12 &middot; field and time &mdash; a grid raised into 3d, played through days</div>
+        <h3 id="field-answer"></h3>
+        <p id="field-sub"></p>
+        <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>Events per hour for 8 services, 60 days from 2026-09-01, seeded in demo/field-fixture.js. No backend requests.</span></p>
+        <div class="demo-field-pair">
+          <figure class="demo-field-panel">
+            <figcaption class="wonk-label">ridges &middot; one trace per service</figcaption>
+            <div id="field-ridges"></div>
+          </figure>
+          <figure class="demo-field-panel">
+            <figcaption class="wonk-label">columns &middot; one block per cell</figcaption>
+            <div id="field-columns"></div>
+          </figure>
+        </div>
+        <div class="demo-field-transport">
+          <div id="field-time"></div>
+          <fieldset class="wonk-segmented" id="field-look">
+            <legend class="wonk-label">view &middot; both charts</legend>
+            <div class="wonk-segmented-track">
+              <label><input type="radio" name="field-look" value="flat"><span>Flat</span></label>
+              <label><input type="radio" name="field-look" value="raised" checked><span>3D</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <p class="wonk-field-readout" id="field-readout" aria-live="polite"></p>
+        <div id="field-legend"></div>
+        <p class="demo-field-note">
+          Height is events per hour, on one scale for both charts and every day, with no perspective.
+          Colour is the error rate. The same day is drawn twice: ridges show the shape of each service,
+          columns show single cells. Drag a chart to turn it. A reading on one chart marks the same cell on the other.
+          The full gallery adds a table of every cell and <a href="field.html#days">time as depth</a>:
+          <a href="field.html">field.html</a>. Markup and options: <a href="../references/field.md">references/field.md</a>.
+        </p>
+      </section>
+      <!-- SECTION:field END -->
+
       <hr class="wonk-divider">
 
       <!-- SECTION:live START -->
       <section class="demo-section wonk-reveal" id="live">
-        <div class="wonk-label">12 &middot; live &amp; loading &mdash; the jitter lives here only</div>
+        <div class="wonk-label">13 &middot; live &amp; loading &mdash; the jitter lives here only</div>
         <div class="demo-row" style="gap:var(--ak-s8)">
           <span class="demo-row"><span class="wonk-dot wonk-dot--live" data-wonk-live></span><span class="wonk-label" style="color:var(--ak-ink-2)">live &middot; ingest</span></span>
           <span class="demo-row"><span class="wonk-dot wonk-dot--idle"></span><span class="wonk-label">idle &middot; batch</span></span>
@@ -550,7 +608,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:nav START -->
       <section class="demo-section wonk-reveal" id="nav">
-        <div class="wonk-label">13 &middot; navigation</div>
+        <div class="wonk-label">14 &middot; navigation</div>
         <h3>Getting around</h3>
         <div class="demo-row" style="justify-content:space-between; margin-bottom:var(--ak-s6)">
           <nav class="wonk-crumbs" aria-label="breadcrumbs">
@@ -559,7 +617,7 @@ order by latency desc;</code></pre>
             <span class="here">ingest-api</span>
           </nav>
           <div class="demo-row">
-            <span class="wonk-avatar" title="AK">ak</span>
+            <span class="wonk-avatar" role="img" aria-label="AK">ak</span>
             <details class="wonk-menu">
               <summary class="wonk-btn">Actions &#9662;</summary>
               <div class="menu">
@@ -589,7 +647,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:alerts START -->
       <section class="demo-section wonk-reveal" id="alerts">
-        <div class="wonk-label">14 &middot; alerts &amp; disclosure</div>
+        <div class="wonk-label">15 &middot; alerts &amp; disclosure</div>
         <h3>Speak up, fold away</h3>
         <div style="display:flex; flex-direction:column; gap:var(--ak-s2); margin-bottom:var(--ak-s6)">
           <div class="wonk-alert"><span class="ico">i</span><span><strong>Heads up.</strong> Schema pull runs nightly at 02:00 UTC.</span></div>
@@ -721,7 +779,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:exotic START -->
       <section class="demo-section wonk-reveal" id="exotic">
-        <div class="wonk-label">15 &middot; exotic &mdash; the hardware rack</div>
+        <div class="wonk-label">16 &middot; exotic &mdash; the hardware rack</div>
         <h3>Widgets no other design system ships</h3>
         <div class="demo-grid">
           <div class="wonk-card">
@@ -729,11 +787,11 @@ order by latency desc;</code></pre>
             <div data-wonk-vu="14"></div>
           </div>
           <div class="wonk-card">
-            <div class="wonk-label" style="margin-bottom:var(--ak-s3)">the rack</div>
+            <div class="wonk-label" style="margin-bottom:var(--ak-s3)">knobs</div>
             <div class="demo-row" style="gap:var(--ak-s6)">
-              <div data-wonk-knob data-label="drive" data-min="0" data-max="11" data-value="7"></div>
-              <div data-wonk-knob data-label="mix" data-min="0" data-max="100" data-value="42"></div>
-              <div data-wonk-knob data-label="hz" data-min="20" data-max="2000" data-value="440"></div>
+              <div data-wonk-knob data-label="confidence" data-min="0" data-max="1" data-step="0.05" data-value="0.8"></div>
+              <div data-wonk-knob data-label="sampling rate" data-min="0" data-max="100" data-value="42" data-unit="%"></div>
+              <div data-wonk-knob data-label="row limit" data-min="0" data-max="50000" data-step="500" data-value="12000" data-default="10000" data-unit="rows"></div>
             </div>
           </div>
           <div class="wonk-card" style="grid-column: 1 / -1">
@@ -748,7 +806,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:empty START -->
       <section class="demo-section wonk-reveal" id="empty">
-        <div class="wonk-label">16 &middot; empty state</div>
+        <div class="wonk-label">17 &middot; empty state</div>
         <div class="wonk-card wonk-card--flat wonk-empty">
           <div class="glyph" data-wonk-glyph>&#8767;</div>
           <h4>Nothing here yet.</h4>
@@ -762,8 +820,8 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:instruments START -->
       <section class="demo-section wonk-reveal" id="instruments">
-        <div class="wonk-label">17 &middot; instruments &mdash; precision controls for data tools</div>
-        <h3>Knob, fader, window, segmented, stepper</h3>
+        <div class="wonk-label">18 &middot; instruments &mdash; precision controls for data tools</div>
+        <h3>Knob, fader, channel strips, window, segmented, stepper</h3>
         <p style="max-width:56ch">
           one of each instrument, wired to the shared log below. every
           starting value is a fixture. <code>input</code> previews; only
@@ -773,6 +831,8 @@ order by latency desc;</code></pre>
         <nav class="family-toc demo-row" aria-label="Instrument contents">
           <a href="#instr-knob">knob</a>
           <a href="#instr-fader">fader</a>
+          <a href="#instr-zones">zones fader</a>
+          <a href="#instr-strip">channel strips</a>
           <a href="#instr-window">window</a>
           <a href="#instr-segmented">segmented</a>
           <a href="#instr-stepper">stepper</a>
@@ -817,6 +877,64 @@ order by latency desc;</code></pre>
               <span class="wonk-stepper-unit">rows</span>
             </fieldset>
           </div>
+          <div class="wonk-card" id="instr-zones">
+            <div class="wonk-label" style="margin-bottom:var(--ak-s3)">fader &middot; zones fill &middot; daily export quota</div>
+            <fieldset class="wonk-fader" data-fill="zones" data-grouped data-min="0" data-max="50000" data-step="1000" data-value="38000">
+              <legend class="wonk-label" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)">daily export quota</legend>
+              <div class="wonk-fader-row">
+                <input type="range" class="wonk-range">
+                <input type="text" class="wonk-fader-exact">
+                <span class="wonk-fader-unit">rows</span>
+              </div>
+            </fieldset>
+            <p id="instr-zones-state" class="demo-zones-state"></p>
+          </div>
+          <div class="wonk-card" id="instr-strip" style="grid-column: 1 / -1">
+            <div class="wonk-label" style="margin-bottom:var(--ak-s3)">channel strips &middot; sampling rate per service</div>
+            <div class="demo-strip-layout">
+              <div class="wonk-strips" id="instr-strip-bank">
+                <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="50" data-volume="131400">
+                  <legend class="wonk-label">ingest</legend>
+                  <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="ingest sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+                  <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="ingest sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+                  <p class="wonk-strip-reading"></p>
+                </fieldset>
+                <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="100" data-volume="86300">
+                  <legend class="wonk-label">query</legend>
+                  <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="query sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+                  <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="query sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+                  <p class="wonk-strip-reading"></p>
+                </fieldset>
+                <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="60" data-volume="49500">
+                  <legend class="wonk-label">search</legend>
+                  <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="search sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+                  <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="search sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+                  <p class="wonk-strip-reading"></p>
+                </fieldset>
+                <fieldset class="wonk-strip" data-min="0" data-max="100" data-step="5" data-value="25" data-volume="23800">
+                  <legend class="wonk-label">export</legend>
+                  <div class="wonk-strip-body"><div class="wonk-strip-scale"></div><input type="range" class="wonk-range" aria-label="export sampling rate, percent"><div class="wonk-strip-meter"></div></div>
+                  <div class="wonk-strip-exact"><input type="number" class="wonk-fader-exact" aria-label="export sampling rate, exact percent"><span class="wonk-fader-unit">%</span></div>
+                  <p class="wonk-strip-reading"></p>
+                </fieldset>
+              </div>
+              <div class="demo-strip-side">
+                <p id="instr-strip-total"></p>
+                <p>
+                  Each lamp meter shows a real reading: the events that service keeps per day at its
+                  sampling rate, on one scale for all four (fixture volumes). Raise ingest to 100 to light every lamp.
+                </p>
+                <fieldset class="wonk-segmented" id="instr-strip-meter">
+                  <legend class="wonk-label">meter</legend>
+                  <div class="wonk-segmented-track">
+                    <label><input type="radio" name="instr-strip-meter" value="shade" checked><span>shaded</span></label>
+                    <label><input type="radio" name="instr-strip-meter" value="zones"><span>zones</span></label>
+                  </div>
+                </fieldset>
+                <p>Geometry, <code>meter(fraction)</code>, and exact entry: <a href="instruments.html#strip">instruments.html#strip</a>.</p>
+              </div>
+            </div>
+          </div>
           <div class="wonk-card" id="instr-window" style="grid-column: 1 / -1">
             <div class="wonk-label" style="margin-bottom:var(--ak-s3)">bounded window &middot; comparison window</div>
             <fieldset class="wonk-window" data-min="2026-01-01" data-max="2026-12-31">
@@ -846,7 +964,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:datatools START -->
       <section class="demo-section wonk-reveal" id="datatools">
-        <div class="wonk-label">18 &middot; data tools &mdash; the instrument rack applied to a table</div>
+        <div class="wonk-label">19 &middot; data tools &mdash; the instrument rack applied to a table</div>
         <h3>Source, parameter, result, in that order</h3>
         <p style="max-width:56ch">
           6 local records. <code>change</code> commits the draft; Run applies
@@ -1152,7 +1270,7 @@ order by latency desc;</code></pre>
 
       <!-- SECTION:motion START -->
       <section class="demo-section wonk-reveal" id="motion">
-        <div class="wonk-label">19 &middot; motion &mdash; all eight effects, replayable</div>
+        <div class="wonk-label">20 &middot; motion &mdash; all eight effects, replayable</div>
         <h3>One shot, on request, never a loop</h3>
         <p style="max-width:56ch">
           every button below calls the real <code>wonkMotion.play(el, name)</code>.

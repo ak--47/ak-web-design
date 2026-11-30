@@ -14,7 +14,8 @@
 // Before any browser starts, checkVersion() compares VERSION with every
 // asset header, wonk.version, and --wonk-version, and exits 1 on a mismatch.
 // checkEmojiGlyphs() then fails on emoji-presentation glyphs in demo/ and
-// templates/ HTML.
+// templates/ HTML, and checkFonts() on a font file that wonk-fonts.css
+// names but assets/fonts/ does not hold.
 // The static server lives in scripts/server.mjs (shared with npm run serve).
 // Only dependency: playwright.
 // ============================================================
@@ -40,6 +41,22 @@ const SUITES = [
   {
     name: "template", page: "/templates/app.html", smoke: true,
     selectors: [".wonk-shell", "button.wonk-stat", ".wonk-table", "[data-wonk-radio] .wonk-radio-scope", "#trend-chart > [role='img']", ".wonk-field-plot canvas"],
+  },
+  // the main gallery's 0.6.0 sections rendered: both fields (one selector
+  // each, a smoke selector only proves one match), the time strip, the
+  // legend, a lit strip lamp, the zones fader, and the links to them.
+  {
+    name: "gallery", page: "/demo/index.html", smoke: true,
+    selectors: [
+      "#field #field-ridges.wonk-field-plot canvas",
+      "#field #field-columns.wonk-field-plot canvas",
+      "#field .wonk-time input[type='range']",
+      "#field .wonk-field-legend-item",
+      "#instruments .wonk-strips .wonk-strip-meter i.is-lit",
+      "#instruments .wonk-fader[data-fill='zones'] input[type='range']",
+      ".wonk-side a[href='#field']",
+      ".wonk-side a[href='field.html']",
+    ],
   },
 ];
 
@@ -101,6 +118,22 @@ function checkEmojiGlyphs() {
   console.log(`PASS emoji › no emoji-presentation glyphs in ${files.length} demo and template pages`);
 }
 checkEmojiGlyphs();
+
+// ---- fonts pack: runs before the browser starts ----
+// wonk-fonts.css has no behavior to drive in a browser. Its contract is
+// that every file it names exists next to it, with the license.
+function checkFonts() {
+  const assetsDir = path.join(ROOT, "assets");
+  const css = fs.readFileSync(path.join(assetsDir, "wonk-fonts.css"), "utf8");
+  const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((m) => m[1]);
+  const bad = urls.filter((url) => !fs.existsSync(path.join(assetsDir, url))).map((url) => `assets/wonk-fonts.css names a missing file: ${url}`);
+  if (!urls.length) bad.push("assets/wonk-fonts.css names no font file");
+  if (!fs.existsSync(path.join(assetsDir, "fonts", "OFL.txt"))) bad.push("assets/fonts/OFL.txt (the font license) is missing");
+  for (const line of bad) console.log(`FAIL fonts › ${line}`);
+  if (bad.length) process.exit(1);
+  console.log(`PASS fonts › ${urls.length} font files named in wonk-fonts.css exist, with OFL.txt`);
+}
+checkFonts();
 
 // ---- suite selection ----
 const filter = process.argv.slice(2);

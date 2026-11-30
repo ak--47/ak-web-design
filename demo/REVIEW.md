@@ -27,7 +27,12 @@ chosen designs are built as WONK 0.6.0: the arc knob and the
 [channel strips](instruments.html#strip) in the instruments gallery, and the
 [field pack](field.html). the study pages stay as the record of the
 alternatives. status and open questions are in
-[plan 016](../plans/016-instruments-depth-time.md).
+[plan 016](../plans/completed/016-instruments-depth-time.md).
+
+AK then reviewed the shipped pages: the knob and the strips stay as built. the
+horizontal fader got a fill that gets stronger toward the high end, a zones
+fill, and a grip that answers a press. the main gallery now has a
+[field section](index.html#field) and the strips in its instruments section.
 
 | round | A | B |
 |---|---|---|
@@ -44,7 +49,7 @@ matches the fader's 9px step. AK chose B and D.
 fixed in every round: answer first, grouped exact entry, the Flat / 3D switch,
 orthographic height on one scale, the error-rate bands, the time strip, and
 the same seeded fixture. the 3D field is a 2D canvas with no library.
-`npm test -- studio` runs 26 checks.
+`npm test -- studio` runs 26 checks; the full suite runs 341.
 
 ## review the chosen behavior together
 

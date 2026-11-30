@@ -106,30 +106,29 @@
 .sk-strips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ak-s3); }
 .sk-strip { display: flex; flex-direction: column; align-items: center; gap: var(--ak-s2); min-width: 0; margin: 0; padding: 10px 6px 12px; border: 1px solid var(--ak-hairline); border-radius: var(--ak-radius); background: var(--ak-ground); }
 .sk-strip legend { padding: 0 6px; }
-/* pixel-exact geometry: 206px body - 2px track border - 24px grip = 180px of
+/* pixel-exact geometry: 204px body - 24px grip = 180px of
    travel = 20 steps of 9px. the lamp grid uses the same 9px pitch (7px lamp +
    2px gap), so the grip's 2px centre line lands in the gap above a lamp. the
    scale labels sit on the grip's centre line at 100, 50 and 0. */
-.sk-strip-body { display: flex; align-items: stretch; gap: 6px; height: 206px; }
+.sk-strip-body { display: flex; align-items: stretch; gap: 6px; height: 204px; }
 .sk-strip-scale { position: relative; width: 20px; color: var(--ak-ink-3); font: 10px/12px var(--ak-font-mono); text-align: right; }
 .sk-strip-scale span { position: absolute; right: 0; }
-.sk-strip-scale span:nth-child(1) { top: 7px; }
-.sk-strip-scale span:nth-child(2) { top: 97px; }
-.sk-strip-scale span:nth-child(3) { top: 187px; }
+.sk-strip-scale span:nth-child(1) { top: 6px; }
+.sk-strip-scale span:nth-child(2) { top: 96px; }
+.sk-strip-scale span:nth-child(3) { top: 186px; }
 .sk-strip .sk-vrange { writing-mode: vertical-lr; direction: rtl; width: 44px; height: 100%; margin: 0; }
-.sk-strip .sk-vrange::-webkit-slider-runnable-track { width: 8px; height: 100%; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)); }
-.sk-strip .sk-vrange::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 24px; margin: 0 0 0 -12px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--sk-grip), var(--ak-surface-2); }
+.sk-strip .sk-vrange::-webkit-slider-runnable-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.sk-strip .sk-vrange::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 24px; margin: 0 0 0 -11px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--sk-grip) padding-box, var(--ak-surface-2); }
 .sk-strip .sk-vrange::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
-.sk-strip .sk-vrange::-moz-range-track { width: 8px; height: 100%; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)); }
-.sk-strip .sk-vrange::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 24px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--sk-grip), var(--ak-surface-2); }
-/* the fill must not repeat under the track's translucent border */
-.sk-strip .sk-vrange::-webkit-slider-runnable-track { background-clip: padding-box; }
-.sk-strip .sk-vrange::-moz-range-track { background-clip: padding-box; }
+.sk-strip .sk-vrange::-moz-range-track { width: 10px; height: 100%; box-shadow: inset 0 0 0 1px var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to top, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-surface) var(--wonk-fader-fill, 0%)) center / calc(100% - 2px) calc(100% - 2px) no-repeat; }
+.sk-strip .sk-vrange::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 24px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--sk-grip) padding-box, var(--ak-surface-2); }
+/* the track outline is an inset shadow: a border would leave 1px of track
+   showing past the grip at min and max (same fix as the shipped .wonk-strip) */
 /* grip lines in whole pixels: the gradient box is the 22px padding box. the
    hairline colour is translucent, so the grip also needs a solid base */
 .sk-strip { --sk-grip: linear-gradient(to bottom, var(--ak-surface-2) 0 7px, var(--ak-hairline-strong) 7px 8px, var(--ak-surface-2) 8px 10px, var(--ak-a1-text) 10px 12px, var(--ak-surface-2) 12px 14px, var(--ak-hairline-strong) 14px 15px, var(--ak-surface-2) 15px); }
 /* lamp meter: 20 lamps, whole lamps only, first child is the bottom lamp */
-.sk-lamps { display: flex; flex-direction: column-reverse; gap: 2px; width: 10px; margin: 14px 0; }
+.sk-lamps { display: flex; flex-direction: column-reverse; gap: 2px; width: 10px; margin: 13px 0; }
 .sk-lamps i { display: block; height: 7px; border-radius: 1px; background: var(--ak-active); }
 .sk-lamps i.is-lit { background: var(--ak-a1); }
 .sk-lamps[data-meter="shade"] i.is-lit { background: color-mix(in oklab, var(--ak-a1) calc(40% + var(--p) * 60%), var(--ak-ground)); }

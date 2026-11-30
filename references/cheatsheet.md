@@ -54,4 +54,5 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | one-shot state-change effect | — | `wonkMotion.play(el, name)` / `.cancel(el)` | [motion.md](motion.md) |
 | radio player or dock | `.wonk-radio` + `data-wonk-radio`, `.wonk-radio--dock` | auto (`wonkRadio.mount(el, opts)`) | [radio.md](radio.md) |
 | hidden easter egg | `data-wonk-secret`, `data-wonk-glyph` | auto | [easter-eggs.md](easter-eggs.md) |
+| self-hosted fonts | `<link>` to `wonk-fonts.css`, before every other stylesheet | — | [README § install](../README.md#install) |
 | version check | — | `wonk.version` | [README § install](../README.md#install) |

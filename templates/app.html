@@ -12,8 +12,8 @@
   1. pick one pair for the app: data-pair on <html> (references/pairs.md).
   2. replace the fixtures (DEALS, LAST_WEEK, ACTIVITY) in the app script at the end.
   3. delete the radio blocks if the app has no radio.
-  4. delete the field blocks (the #activity section, its script block, and
-     the four "field:" tags below) if the app has no 3D field.
+  4. delete the field blocks (the #activity section, its nav link, its script
+     block, and the five "field:" tags below) if the app has no 3D field.
   Markup for every class: references/components.md. Copy rules:
   references/hierarchy.md.
 -->
@@ -41,6 +41,17 @@
 <script defer src="../assets/wonk-field.js"></script>
 <!-- radio: delete with the radio block -->
 <script defer src="../assets/wonk-radio.js"></script>
+<!-- field: delete with the field block. Layout of the #activity panel only:
+     the plot and its time strip take about 60%, the reading sits beside them,
+     and the two stack when the panel is narrower than about 48rem. -->
+<style>
+  .activity-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ak-s6); }
+  /* the field keeps a shape near 1.3:1 from a phone to a desktop */
+  .activity-plot { flex: 3 1 28rem; min-width: 0; --wonk-field-height: clamp(15rem, 62vw, 26.5rem); }
+  .activity-side { flex: 2 1 18rem; min-width: 0; display: grid; gap: var(--ak-s4); }
+  .wonk .activity-side > * { margin: 0; }
+  .activity-side .wonk-freshness > span:last-child { flex: 1 1 10rem; min-width: 0; }
+</style>
 </head>
 <body>
 
@@ -48,9 +59,9 @@
   <nav class="wonk-side" id="app-nav" aria-label="Main">
     <div class="brand" data-wonk-secret="seven clicks. persistence closes deals."><button type="button" class="wonk-glyph" aria-label="Cycle symbols"><span data-wonk-glyph data-glyph-idle="0" aria-hidden="true">&#8767;</span></button> Pipeline</div>
     <a class="wonk-navlink active" href="#overview" aria-current="page">Overview</a>
+    <a class="wonk-navlink" href="#activity">Activity</a>
     <a class="wonk-navlink" href="#records">Deals</a>
     <a class="wonk-navlink" href="#trend">Trend</a>
-    <a class="wonk-navlink" href="#activity">Activity</a>
   </nav>
 
   <div>
@@ -104,6 +115,50 @@
         </details>
       </section>
 
+      <!-- field: delete this section if the app has no 3D field (references/field.md) -->
+      <section class="wonk-section" id="activity" aria-labelledby="activity-title">
+        <div class="wonk-rack">
+          <header class="wonk-rack-head">
+            <h2 id="activity-title">Activity</h2>
+            <span class="wonk-label">Touches by owner and hour</span>
+          </header>
+          <div class="wonk-rack-body activity-layout">
+            <div class="activity-plot">
+              <div id="activity-field"></div>
+              <div id="activity-time"></div>
+            </div>
+            <div class="activity-side">
+              <div class="wonk-stat" id="activity-answer">
+                <span class="wonk-label" id="activity-day">&mdash;</span>
+                <span class="wonk-num" id="activity-touches">&mdash;</span>
+                <small id="activity-quiet"></small>
+              </div>
+              <div class="wonk-row">
+                <fieldset class="wonk-segmented" id="activity-form">
+                  <legend class="wonk-label">Form</legend>
+                  <div class="wonk-segmented-track">
+                    <label><input type="radio" name="activity-form" value="ridge" checked><span>Ridges</span></label>
+                    <label><input type="radio" name="activity-form" value="columns"><span>Columns</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="wonk-segmented" id="activity-look">
+                  <legend class="wonk-label">View</legend>
+                  <div class="wonk-segmented-track">
+                    <label><input type="radio" name="activity-look" value="flat"><span>Flat</span></label>
+                    <label><input type="radio" name="activity-look" value="raised" checked><span>3D</span></label>
+                  </div>
+                </fieldset>
+              </div>
+              <div id="activity-legend"></div>
+              <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>Made-up calls and emails from this file.</span></p>
+              <p>Height is touches per hour. Colour is the share with no reply. Press Play to run through the days, or drag the chart to turn it.</p>
+              <p class="wonk-field-readout" id="activity-readout" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- field: end of the section -->
+
       <section class="wonk-section" id="records" aria-labelledby="records-title">
         <div class="wonk-rack">
           <header class="wonk-rack-head">
@@ -137,40 +192,6 @@
           </div>
         </div>
       </section>
-
-      <!-- field: delete this section if the app has no 3D field (references/field.md) -->
-      <section class="wonk-section" id="activity" aria-label="Activity">
-        <div class="wonk-rack">
-          <header class="wonk-rack-head">
-            <h2 id="activity-answer">&mdash;</h2>
-            <span class="wonk-label">Touches by owner and hour</span>
-          </header>
-          <div class="wonk-rack-body">
-            <p class="wonk-freshness"><span class="wonk-badge">fixture</span><span>Made-up calls and emails from this file. Height = touches per hour. Colour = share with no reply.</span></p>
-            <div class="wonk-row">
-              <fieldset class="wonk-segmented" id="activity-form">
-                <legend class="wonk-label">Form</legend>
-                <div class="wonk-segmented-track">
-                  <label><input type="radio" name="activity-form" value="ridge" checked><span>Ridges</span></label>
-                  <label><input type="radio" name="activity-form" value="columns"><span>Columns</span></label>
-                </div>
-              </fieldset>
-              <fieldset class="wonk-segmented" id="activity-look">
-                <legend class="wonk-label">View</legend>
-                <div class="wonk-segmented-track">
-                  <label><input type="radio" name="activity-look" value="flat"><span>Flat</span></label>
-                  <label><input type="radio" name="activity-look" value="raised" checked><span>3D</span></label>
-                </div>
-              </fieldset>
-            </div>
-            <div id="activity-field"></div>
-            <div id="activity-time"></div>
-            <p class="wonk-field-readout" id="activity-readout" aria-live="polite"></p>
-            <div id="activity-legend"></div>
-          </div>
-        </div>
-      </section>
-      <!-- field: end of the section -->
 
       <section class="wonk-section" id="states" aria-labelledby="states-title">
         <h2 id="states-title">Empty, stale, and error states</h2>
@@ -419,19 +440,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const dayLabel = (d) => `${weekday.format(dayMs(d))} ${fmt.date(dayMs(d))}`;
   const hourLabel = (h) => `${String(h + 7).padStart(2, "0")}:00`;
   const IDLE = "Move over the chart, or focus it and use the arrow keys, to read one cell.";
+  const touchCount = (n) => `${fmt.num(n)} ${n === 1 ? "touch" : "touches"}`;
   let day = -1;
   let picked = null;
 
+  // the answer first: the day, its touches, and how many got no reply
   function showDay() {
-    const { touches, quiet } = ACTIVITY[day];
     const total = (list) => list.reduce((a, b) => a + b, 0);
-    $("activity-answer").textContent = `${dayLabel(day)}: ${fmt.num(total(touches))} touches, ${fmt.num(total(quiet))} with no reply`;
+    const touches = total(ACTIVITY[day].touches);
+    const quiet = total(ACTIVITY[day].quiet);
+    $("activity-day").textContent = dayLabel(day);
+    $("activity-touches").textContent = touchCount(touches);
+    $("activity-quiet").textContent = `${fmt.num(quiet)} with no reply (${fmt.pct(quiet / touches)})`;
   }
   function showCell() {
     if (!picked) { $("activity-readout").textContent = IDLE; return; }
     const i = picked.row * HOURS + picked.col;
     const { touches, quiet } = ACTIVITY[day];
-    $("activity-readout").textContent = `${dayLabel(day)} / ${OWNERS[picked.row]} / ${hourLabel(picked.col)} / ${fmt.num(touches[i])} touches / ${fmt.num(quiet[i])} with no reply (${fmt.pct(quiet[i] / touches[i])})`;
+    $("activity-readout").textContent = `${dayLabel(day)} / ${OWNERS[picked.row]} / ${hourLabel(picked.col)} / ${touchCount(touches[i])} / ${fmt.num(quiet[i])} with no reply (${fmt.pct(quiet[i] / touches[i])})`;
   }
   // the field at a fractional day: playback glides between whole days
   function frameAt(t) {

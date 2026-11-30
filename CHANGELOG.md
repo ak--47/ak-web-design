@@ -53,6 +53,12 @@ and `wonk-controls.js` now needs the 0.6.0 `wonk.js`.
 - **Sharp scope.** `[data-wonk-scope]` sizes its canvas by
   `devicePixelRatio` and resizes only when its size changes.
 - **Cleanup.** Duplicate `.wonk-knob` rules merged in `wonk.css`.
+- **Galleries and checks** (nothing to copy). The main gallery has a field
+  section and channel strips. Every gallery now loads `wonk-fonts.css`, the
+  no-flash snippet, and `wonk.theme.init()`, so none calls a font CDN and a
+  saved theme applies everywhere. `npm test` adds the `field` and `studio`
+  suites, a `gallery` smoke suite, and a check that every file
+  `wonk-fonts.css` names exists. `npm run serve` lists every page.
 
 The six band colours of the field pack and the strip's `zones` are not
 validated for colour-blind contrast; always pair them with text.

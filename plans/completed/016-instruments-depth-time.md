@@ -1,8 +1,7 @@
 # 016 · Instruments, depth, and time (WONK 0.6.0)
 
-Status: BUILT on branch `studio/instruments-depth-time`, stamped 0.6.0. Not
-pushed, not merged. Waiting for AK's review of the shipped pages and the open
-decisions at the end. Move this plan to `completed/` after the merge.
+Status: DONE. Shipped as WONK 0.6.0 from branch
+`studio/instruments-depth-time` (see the git log and `CHANGELOG.md`).
 
 AK's goal (2026-11-30): take WONK further in knobs, faders, charts, and data
 visualization. Keep the smooth, tactile feel of the scope. Add clean, useful
@@ -22,6 +21,17 @@ The studies live in `demo/studio.html` (`demo/studio*.js`, `demo/studio.css`).
 | 14 time | A, playback, preferred | AK also likes B (time as depth). Ship both. |
 | 15 meters | B shaded, and D zones | "B shaded feels right. I also like D, the amber to red is perfect." Shaded is the default; zones is `data-meter="zones"`. A and C stay in the study only. |
 | findings | approved | "recommendations are fine". FOUND 6 is the exception: AK said rounds 08-10 look fine, so `demo/review.css` keeps `letter-spacing: 0`. |
+
+AK's review of the shipped pages (2026-11-30, after round 15):
+
+| Item | AK said | Result |
+|---|---|---|
+| knob | "I like 1 knob" | kept as built |
+| fader | "better feel to the knob, maybe color progression on the horizontal ones" | fill ramp, `data-fill="zones"`, index line across travel, held-grip state, grab cursor |
+| channel strips | "look good" | kept; held-grip state added |
+| lifecycle demo | "inject and destroy need slightly nicer animations" | `panel-enter` on inject; destroy clears handles, plays `panel-exit`, then removes |
+| 3D charts | "I don't see the 3D charts"; "feature the cool stuff"; "component library complete" | field section in the main gallery, strips and zones fader in its instruments section, nav and hero links, prominent template panel |
+| examples | "stale pass" | see the log |
 
 "Indicator" was read as the lamp meter beside each strip. AK's round 15
 answer confirmed that reading.
@@ -94,15 +104,18 @@ delete, the knob checks in `demo/controls-checks.js` and `demo/base-checks.js`.
 Check every page with a knob after the size change: `demo/index.html`,
 `instruments.html`, `workbench.html`, `refined.html`, `templates/app.html`.
 
-## Open questions
+## Left open (not built, AK to decide)
 
-- QUES 1: answered. Round 15 = B shaded (default) and D zones (option).
-- QUES 4: Fit the field to the data so it fills a wide canvas, or keep the
-  full-height fit (see the field pack notes).
 - QUES 2: The data scope of round 11 (a scope that plots a real series with a
-  threshold). Ship it in the field pack, or keep it as a study?
-- QUES 3: Time as depth in the template: a third "Days" form, or only in the
-  field gallery?
+  threshold). Ship it in the field pack, or keep it as a study.
+- QUES 3: Time as depth in the template as a third "Days" form. It is in the
+  field gallery only.
+- QUES 5: `assets/wonk-radio.js` sets a native `title` on the track title
+  (hard rule 8 says no native `title`). A `data-tip` needs `wonk.js` and may
+  add a tab stop, so it was left for a decision.
+- Answered: QUES 1 (round 15 = B and D). QUES 4 (small field on a wide
+  canvas) was solved by layout, not by the pack: two fields side by side in
+  the main gallery, and a two-column panel in the template.
 
 ## Risks
 
@@ -123,21 +136,22 @@ Check every page with a knob after the size change: `demo/index.html`,
   subagent, re-tested here). Release commit: channel strip, track-end and
   grip-border pixel fixes for strip and fader, docs, CHANGELOG, 0.6.0 stamp,
   study pages marked as a record. `npm test`: 324 passed, 0 failed.
+- 2026-11-30, last: AK reviewed the shipped pages (table above). `0d3ea2d`
+  fader feel and lifecycle motion. Then the gallery work (a subagent built it
+  and failed before its report; re-tested and looked at here): `field` section
+  in `demo/index.html` on a shared `demo/field-fixture.js`, strips and zones
+  fader in the instruments section, `gallery` smoke suite, field checks in
+  `demo/charts-checks.js`, a font-file check, template panel in two columns,
+  `npm run serve` lists every page. Stale pass: five older galleries moved to
+  self-hosted fonts, the no-flash snippet and `wonk.theme.init()`; three native
+  `title` attributes removed from the main gallery; audio-jargon knob labels
+  replaced; adapters.md and README updated; study strips got the shipped
+  pixel fixes. All 11 pages load with no page error, no failed request and no
+  font CDN in dark and light schemes. 213 relative doc links valid.
+  `npm test`: 341 passed, 0 failed.
 
-## Resume prompt for the next session
+## Next session
 
-```text
-/ak-web-design continue plan 016. Read plans/016-instruments-depth-time.md,
-demo/REVIEW.md (rounds 11-15), and /memories/repo/design-preferences.md first.
-Work on branch studio/instruments-depth-time. Do not push or merge.
-
-1. Every ACT is built and stamped 0.6.0 on the branch. Review the shipped
-   pages with me in the browser against the approved prototypes in
-   demo/studio.html: demo/instruments.html (knob, channel strips),
-   demo/field.html, and the template's #activity panel.
-2. Read the two "Notes ... for review" sections. Ask me QUES 2, 3 and 4
-   before you build them.
-3. When I approve: run the full npm test, open a PR, and after the merge
-   move this plan to plans/completed/ and update plans/README.md.
-Keep the A/B habit: when a design choice is open, build both and let me pick.
-```
+Nothing in this plan is unfinished. Start from `demo/REVIEW.md` and the
+"Left open" list above. Keep the A/B habit: when a design choice is open,
+build both in `demo/studio.html` and let AK pick.

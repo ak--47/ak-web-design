@@ -159,7 +159,8 @@ wonkControls.init(panel);
 return () => wonkControls.destroy(panel);
 ```
 
-`wonkControls.init(panel)` initializes only instrument controls. it includes the
+`wonkControls.init(panel)` initializes only instrument controls (knob, fader,
+channel strip, window, segmented, stepper). it includes the
 panel itself if it matches. base `wonk.init(panel)` is idempotent per element:
 calling it again on the same subtree after a re-render wires only the elements
 it has not seen.
@@ -176,6 +177,19 @@ useEffect(() => {
   return () => seg?.destroy();
 }, []);
 useEffect(() => { el.current.wonkSegmented?.set(value); }, [value]);
+```
+
+a field or a time strip is one imperative canvas widget: create it after mount
+and call its `destroy()` before unmount. push new data with `field.set(...)` from
+an effect; never re-create the field for a data change, the view and cursor
+would reset. `time.destroy()` also stops playback.
+
+```js
+useEffect(() => {
+  const field = wonkField.field(host.current, options);
+  return () => field.destroy();
+}, []);
+useEffect(() => { fieldRef.current?.set(data); }, [data]);
 ```
 
 motion is explicit: `wonkMotion.play(element, 'value-changed')`. cancel before

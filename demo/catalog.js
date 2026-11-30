@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // SECTION:chrome START
+  wonk.theme.init(); // saved theme, else prefers-color-scheme; the toggle saves the choice
   const PAIRS = ["metathesis", "glorpla", "demogorgon", "ancient", "flourish"];
 
   const picker = document.getElementById("pair-picker");
@@ -57,7 +58,9 @@ document.addEventListener("DOMContentLoaded", () => {
   PAIRS.forEach((p) => {
     const b = document.createElement("button");
     b.className = "pair-chip";
-    b.title = p;
+    b.dataset.pair = p;
+    b.dataset.tip = p; // a WONK hint, never a native title
+    b.setAttribute("aria-label", p);
     b.style.background = chipColor(p);
     b.setAttribute("aria-pressed", p === "metathesis");
     b.addEventListener("click", () => {
@@ -72,9 +75,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // ([data-wonk-drawer]) are wonk.js's own. A pair or theme change
   // recolors the chips and redraws the token-driven swatches and svgs.
   document.addEventListener("wonk:themechange", () => {
-    [...picker.children].forEach((c) => (c.style.background = chipColor(c.title)));
+    [...picker.children].forEach((c) => (c.style.background = chipColor(c.dataset.pair)));
     nameEl.textContent = "pair: " + document.documentElement.dataset.pair;
-    [...picker.children].forEach((chip) => chip.setAttribute("aria-pressed", String(chip.title === document.documentElement.dataset.pair)));
+    [...picker.children].forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.pair === document.documentElement.dataset.pair)));
     renderAll();
   });
 
@@ -257,10 +260,112 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   // SECTION:charts END
 
+  // SECTION:field START
+  // the same fixture day drawn twice: ridges on the left, columns on the
+  // right. One time strip moves both, one Flat / 3D switch turns both,
+  // and one readout reports the cell read on either. The fixture is
+  // demo/field-fixture.js (window.fieldFixture), shared with field.html.
+  // The time strip's `input` only redraws from local data; nothing here
+  // runs a query. window.catalogField exposes the live parts for the
+  // gallery checks in demo/charts-checks.js.
+  window.catalogField = (() => {
+    const F = window.fieldFixture;
+    if (!F) throw new Error("SECTION:field needs demo/field-fixture.js loaded before catalog.js (window.fieldFixture is missing)");
+    const num = wonk.fmt.num;
+    const H = F.hours;
+    const DAY = 38; // the day the strip starts on: the middle of the query incident
+    const RAISED = { yaw: -28, pitch: 38 };
+    const FLAT = { rise: 0, yaw: 0, pitch: 90 };
+    const IDLE = "Move over either chart, or focus one and use the arrow keys, to read one cell.";
+    const answer = document.getElementById("field-answer");
+    const sub = document.getElementById("field-sub");
+    const readout = document.getElementById("field-readout");
+    let day = -1;
+    let picked = null;
+
+    // the answer first: the day's events and failed events, then the worst cell
+    function showAnswer() {
+      const { vol, rate } = F.frames[day];
+      let failed = 0;
+      let worst = 0;
+      for (let i = 0; i < vol.length; i++) {
+        failed += Math.round(vol[i] * rate[i]);
+        if (vol[i] * rate[i] > vol[worst] * rate[worst]) worst = i;
+      }
+      answer.textContent = `${F.dayLabel(day)}: ${num(F.totals[day])} events, ${num(failed)} failed`;
+      sub.textContent = `Most failed events: ${F.services[Math.floor(worst / H)]} at ${F.hourLabel(worst % H)}, ${num(Math.round(vol[worst] * rate[worst]))} of ${num(vol[worst])}.`;
+    }
+    function showCell() {
+      let text = IDLE;
+      if (picked) {
+        const service = F.serviceOfRow(picked.row);
+        const i = service * H + picked.col;
+        text = `${F.dayLabel(day)} / ${F.cellLine(F.services[service], picked.col, F.frames[day].vol[i], F.frames[day].rate[i])}`;
+      }
+      if (readout.textContent !== text) readout.textContent = text; // the readout is aria-live: write only a new reading
+    }
+
+    // a reading on one field marks the same cell on the other. cursor()
+    // calls onPick again, so `mirroring` stops the echo.
+    const parts = [];
+    let mirroring = false;
+    function onPick(from, cell) {
+      picked = cell;
+      if (!mirroring) {
+        mirroring = true;
+        try { for (const part of parts) if (part !== from && part.field) part.field.cursor(cell); }
+        finally { mirroring = false; }
+      }
+      showCell();
+    }
+    for (const [mode, id, name] of [["ridge", "field-ridges", "Ridges"], ["columns", "field-columns", "Columns"]]) {
+      const part = { mode, raised: { ...RAISED }, field: null }; // raised: the last 3D angle, kept while Flat is on
+      parts.push(part);
+      part.field = wonkField.field(document.getElementById(id), {
+        mode,
+        label: `${name}: events per hour by service for the day on the time strip. Height is volume, colour is error rate. Arrow keys read one cell.`,
+        cols: H, rows: F.services.length, max: F.maxVol, rowDepth: 1.6,
+        colLabel: F.hourLabel, rowLabel: (r) => F.services[F.serviceOfRow(r)],
+        colTicks: [0, 6, 12, 18], rowTicks: F.services.map((_, r) => r),
+        onPick: (cell) => onPick(part, cell),
+        onView(view) { part.raised.yaw = view.yaw; part.raised.pitch = view.pitch; },
+      });
+    }
+    const legend = wonkField.legend(document.getElementById("field-legend"), { title: "Error rate", labels: F.rateLabels });
+
+    // onTime first runs inside wonkField.time(), before `strip` exists
+    const strip = wonkField.time(document.getElementById("field-time"), {
+      label: `Day shown on both charts, from the ${num(F.days)} days of the fixture`,
+      count: F.days, totals: F.totals, index: DAY, valueText: F.dayLabel, major: F.major, minor: F.minor,
+      onTime(t, info) {
+        if (info.index !== day) { day = info.index; showAnswer(); }
+        const data = F.serviceField(F.sample(t));
+        for (const part of parts) part.field.set(data);
+        if (info.settled) showCell();
+      },
+    });
+
+    const lookSet = document.getElementById("field-look");
+    const look = wonkControls.segmented(lookSet);
+    const applyLook = (immediate) => {
+      for (const part of parts) part.field.view(look.value === "flat" ? FLAT : { rise: 1, ...part.raised }, { immediate });
+    };
+    lookSet.addEventListener("change", () => applyLook(false));
+    applyLook(true);
+    showCell();
+
+    return {
+      DAY, IDLE, RAISED, FLAT, ridges: parts[0].field, columns: parts[1].field, strip, legend, look, lookSet, answer, sub, readout,
+      get day() { return day; },
+    };
+  })();
+  // SECTION:field END
+
   // SECTION:instruments START
   // one shared log, fed by every instrument in the #instruments
-  // section (knob, fader, window, segmented, stepper). `input`
-  // previews a draft value; only `change` commits one.
+  // section (knob, fader, zones fader, channel strips, window,
+  // segmented, stepper). `input` previews a draft value; only
+  // `change` commits one.
   //
   // Each entry is a <details class="event-log-entry"> whose summary
   // always shows the timestamp and padded type label; the body is a
@@ -288,6 +393,68 @@ document.addEventListener("DOMContentLoaded", () => {
   const instrStepperInput = document.querySelector("#instr-stepper .wonk-stepper-input");
   instrStepperInput.addEventListener("input", () => logInstr("rows per page", "input", { value: instrStepperInput.value }));
   instrStepperInput.addEventListener("change", () => logInstr("rows per page", "change", { value: instrStepperInput.value }));
+
+  // zones fader: the fill turns amber at 70% and red at 90% of the
+  // track (the fader's default stops). The sentence under it says the
+  // same in words and a glyph, so colour is not the only signal.
+  const ZONE_WARN = 0.7;
+  const ZONE_ERR = 0.9;
+  const instrZones = document.querySelector("#instr-zones .wonk-fader");
+  const instrZonesRange = instrZones.querySelector(".wonk-range");
+  const instrZonesState = document.getElementById("instr-zones-state");
+  function showZone() {
+    const value = Number(instrZonesRange.value);
+    const limit = Number(instrZonesRange.max);
+    const share = value / limit;
+    const [kind, glyph, word] = share >= ZONE_ERR ? ["err", "\u2715", `at the limit: ${wonk.fmt.pct(ZONE_ERR)} or more`]
+      : share >= ZONE_WARN ? ["warn", "\u25b3", `near the limit: ${wonk.fmt.pct(ZONE_WARN)} or more`]
+      : ["ok", "\u2713", `clear: under ${wonk.fmt.pct(ZONE_WARN)}`];
+    const badge = document.createElement("span");
+    badge.className = `wonk-badge wonk-badge--${kind}`;
+    badge.textContent = `${glyph} ${word}`;
+    const text = document.createElement("span");
+    text.textContent = `${wonk.fmt.num(value)} of ${wonk.fmt.num(limit)} rows, ${wonk.fmt.pct(share)} of the fixture limit.`;
+    instrZonesState.replaceChildren(text, badge);
+  }
+  instrZonesRange.addEventListener("input", () => { showZone(); logInstr("export quota", "input", { value: instrZonesRange.value }); });
+  instrZonesRange.addEventListener("change", () => logInstr("export quota", "change", { value: instrZonesRange.value }));
+  showZone();
+
+  // channel strips: each lamp meter is a real reading, the events that
+  // service keeps per day at its sampling rate, on one scale for all
+  // four. The volumes are fixtures (data-volume), the same as in
+  // instruments.html#strip.
+  const instrStripBank = document.getElementById("instr-strip-bank");
+  const instrStrips = [...instrStripBank.querySelectorAll(".wonk-strip")].map((el) => ({
+    el, handle: wonkControls.strip(el), name: el.querySelector("legend").textContent,
+    volume: Number(el.dataset.volume), text: el.querySelector(".wonk-strip-reading"),
+  }));
+  const instrStripTop = Math.max(...instrStrips.map((s) => s.volume));
+  const instrStripAll = instrStrips.reduce((sum, s) => sum + s.volume, 0);
+  function syncInstrStrips() {
+    let total = 0;
+    for (const s of instrStrips) {
+      const kept = Math.round((s.volume * s.handle.value) / 100);
+      total += kept;
+      s.handle.meter(kept / instrStripTop);
+      s.text.textContent = `${wonk.fmt.compact(kept, { digits: 1 })} kept`;
+    }
+    document.getElementById("instr-strip-total").textContent =
+      `${wonk.fmt.num(total)} of ${wonk.fmt.num(instrStripAll)} events kept per day.`;
+  }
+  const stripOf = (target) => instrStrips.find((s) => s.el.contains(target));
+  instrStripBank.addEventListener("input", (e) => {
+    syncInstrStrips();
+    if (e.target.matches(".wonk-range")) logInstr(`${stripOf(e.target).name} sampling`, "input", { value: e.target.value });
+  });
+  instrStripBank.addEventListener("change", (e) => {
+    if (e.target.matches(".wonk-range")) logInstr(`${stripOf(e.target).name} sampling`, "change", { value: e.target.value });
+  });
+  syncInstrStrips();
+  document.getElementById("instr-strip-meter").addEventListener("change", (e) => {
+    instrStrips.forEach((s) => { s.el.dataset.meter = e.target.value; });
+    logInstr("strip meter", "change", { value: e.target.value });
+  });
   // SECTION:instruments END
 
   // SECTION:datatools START
@@ -513,7 +680,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   renderAll();
 
-  const links = [...document.querySelectorAll(".wonk-navlink")];
+  // in-page links only: the gallery links below them leave this page
+  const links = [...document.querySelectorAll('.wonk-navlink[href^="#"]')];
   const byId = Object.fromEntries(links.map((l) => [l.getAttribute("href").slice(1), l]));
   const setActive = (id) => links.forEach((l) => l.classList.toggle("active", l === byId[id]));
   links.forEach((l) => l.addEventListener("click", () => setActive(l.getAttribute("href").slice(1))));

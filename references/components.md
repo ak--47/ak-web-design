@@ -600,7 +600,8 @@ helpers below generate decorative data; never present them as measured telemetry
 <div data-wonk-vu="14"></div>
 <!-- animated VU meter. Drive with real data: el.wonkVu.set([0..100, …]) -->
 
-<div data-wonk-knob data-label="drive" data-min="0" data-max="11" data-value="7"></div>
+<div data-wonk-knob data-label="row limit" data-min="0" data-max="50000" data-step="500"
+     data-value="12000" data-default="10000" data-unit="rows"></div>
 <!-- precision knob: drag (shift = fine), double-click reset, keys, grouped exact entry;
      input previews, change commits draft -->
 

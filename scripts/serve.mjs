@@ -22,7 +22,11 @@ for (const page of [
   "/demo/workbench.html",
   "/demo/motion.html",
   "/demo/radio.html",
+  "/demo/field.html",
+  "/demo/refined.html",
   "/templates/app.html",
+  "/demo/studio.html",
+  "/demo/review.html?chosen=1#workspace",
 ]) {
   console.log(`  ${base}${page}`);
 }
