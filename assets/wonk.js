@@ -704,8 +704,16 @@
     const ctx = c.getContext("2d");
     let t = rand(0, 100);
     const frame = () => {
-      const w = (c.width = c.clientWidth || 300);
-      const h = (c.height = c.clientHeight || 120);
+      // backing store in device pixels, so the trace is sharp on dense
+      // screens; assigning width/height clears the canvas, so only on change
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = c.clientWidth || 300;
+      const h = c.clientHeight || 120;
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
+      if (c.width !== pw) c.width = pw;
+      if (c.height !== ph) c.height = ph;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const css = getComputedStyle(document.documentElement);
       const grid = css.getPropertyValue("--ak-hairline").trim();
       const trace = css.getPropertyValue("--ak-a1-text").trim();

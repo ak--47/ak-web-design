@@ -20,10 +20,12 @@
   const rounds = {
     knobs: ["Which knob feels right in the hand?", "Same three values and the same data scope. A and B differ in look and in gesture. You can pick the look of one and the gesture of the other."],
     faders: ["Rows or channel strips for a bank of faders?", "Same four sampling rates, same exact entry, same budget. Only the layout and the meter change."],
+    meters: ["Which shade should the strip meter use?", "Same four strips and the same lamp grid: 20 lamps, 7px tall, 2px apart, whole lamps only. Only the colour of the lit lamps changes. Raise ingest to 100 to light every lamp. You can keep more than one as an option."],
     depth: ["Which 3D form shows volume and error rate best?", "Same day, same height scale, same colour bands, same controls. Height is events per hour. Colour is error rate."],
     time: ["Should time play, or should time be a dimension you can see?", "Same 60 days and the same time strip. A shows services for one day and moves. B shows every day at once and loses the services."],
   };
-  const studio = { knobs: {}, faders: {}, depth: {}, time: {}, DAY, BUDGET };
+  const LAMPS = 20;             // strip meter: one lamp per 5%
+  const studio = { knobs: {}, faders: {}, meters: {}, depth: {}, time: {}, DAY, BUDGET, LAMPS };
 
   function shell(id, title, fixture) {
     const panel = document.getElementById(id);
@@ -103,7 +105,28 @@
     for (let h = 0; h < H; h++) total += F.frames[DAY].vol[s * H + h];
     return total;
   };
-  function buildFaders(layout, id) {
+  // lamp meter: the first child is the bottom lamp. whole lamps only; any
+  // value above zero lights at least one lamp.
+  function lampMeter(kind) {
+    const el = node("div", "sk-lamps");
+    el.dataset.meter = kind;
+    el.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < LAMPS; i++) {
+      const lamp = node("i");
+      lamp.style.setProperty("--p", (i / (LAMPS - 1)).toFixed(3));
+      lamp.dataset.zone = i >= LAMPS * 0.9 ? "err" : i >= LAMPS * 0.7 ? "warn" : "ok";
+      el.append(lamp);
+    }
+    return el;
+  }
+  function light(el, frac) {
+    const lit = frac > 0 ? Math.max(1, Math.round(frac * LAMPS)) : 0;
+    [...el.children].forEach((lamp, i) => {
+      lamp.classList.toggle("is-lit", i < lit);
+      lamp.classList.toggle("is-peak", i === lit - 1);
+    });
+  }
+  function buildFaders(layout, id, meterKind = "solid", registry = studio.faders, key = layout) {
     const body = shell(id, "Sampling by service", `Fixture / ${F.dayLabel(DAY)}`);
     const answer = node("h3", "sk-answer");
     const sub = node("p", "sk-sub");
@@ -125,8 +148,8 @@
       const exact = node("input", "wonk-fader-exact");
       exact.type = "number";
       exact.setAttribute("aria-label", `${name} sampling rate, exact percent`);
-      const meter = node("div", layout === "rows" ? "sk-meter" : "sk-vmeter");
-      meter.append(node("span"));
+      const meter = layout === "rows" ? node("div", "sk-meter") : lampMeter(meterKind);
+      if (layout === "rows") meter.append(node("span"));
       const kept = node("p", "sk-kept");
       if (layout === "rows") {
         const row = node("div", "wonk-fader-row");
@@ -152,7 +175,8 @@
         const keptCount = Math.round((f.volume * f.handle.value) / 100);
         total += keptCount;
         all += f.volume;
-        f.meter.style.setProperty("--kept", `${(keptCount / top) * 100}%`);
+        if (layout === "rows") f.meter.style.setProperty("--kept", `${(keptCount / top) * 100}%`);
+        else light(f.meter, keptCount / top);
         f.kept.textContent = layout === "rows" ? `${num(keptCount)} kept` : `${fmt.compact(keptCount)} kept`;
       }
       const over = total > BUDGET;
@@ -165,7 +189,7 @@
     };
     bank.addEventListener("input", sync);
     sync();
-    studio.faders[layout] = { faders, answer, sub, sync };
+    registry[key] = { faders, answer, sub, sync, top };
   }
 
   // ============================================================
@@ -380,6 +404,8 @@
     });
     document.getElementById("question").textContent = rounds[active][0];
     document.getElementById("comparison-note").textContent = rounds[active][1];
+    // the A / B filter only fits a round with two candidates
+    document.getElementById("studio-view").hidden = active === "meters";
     document.title = `WONK / ${active} study`;
   }
 
@@ -391,10 +417,11 @@
   buildDepth("ridge", "depth-b");
   buildTime("play", "time-a");
   buildTime("depth", "time-b");
+  [["solid", "a"], ["shade", "b"], ["peak", "c"], ["zones", "d"]].forEach(([kind, letter]) => buildFaders("strips", `meters-${letter}`, kind, studio.meters, kind));
 
   window.addEventListener("hashchange", showRound);
   document.getElementById("studio-view").addEventListener("change", (e) => {
-    document.querySelectorAll(".studio-grid").forEach((grid) => { grid.dataset.view = e.target.value; });
+    document.querySelectorAll(".studio-grid:not(#meters)").forEach((grid) => { grid.dataset.view = e.target.value; });
   });
   showRound();
   window.studio = studio;

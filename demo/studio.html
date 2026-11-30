@@ -23,7 +23,7 @@
 </head>
 <body class="studio">
   <header class="studio-head">
-    <div><h1>WONK / instrument studies</h1><p>Rounds 11-14 / no choice recorded yet</p></div>
+    <div><h1>WONK / instrument studies</h1><p>Rounds 11-14 chosen / round 15 open</p></div>
     <div class="studio-tools"><div data-wonk-palette></div><button type="button" class="wonk-btn" data-wonk-theme-toggle>Paper</button></div>
   </header>
   <nav class="studio-nav" aria-label="Instrument studies">
@@ -31,6 +31,7 @@
     <a href="#faders" data-round="faders">12 / Faders</a>
     <a href="#depth" data-round="depth">13 / Depth</a>
     <a href="#time" data-round="time">14 / Time</a>
+    <a href="#meters" data-round="meters">15 / Meters</a>
     <a href="review.html?chosen=1#workspace">Rounds 08-10</a>
     <a href="refined.html">Refined components</a>
   </nav>
@@ -61,6 +62,12 @@
     <section class="studio-grid" id="time" aria-label="Time comparison" data-view="both" hidden>
       <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Playback: the field changes as time moves</h3></header><div class="studio-panel" id="time-a"></div></article>
       <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Time as depth: every day is a ridge</h3></header><div class="studio-panel" id="time-b"></div></article>
+    </section>
+    <section class="studio-grid" id="meters" aria-label="Meter comparison" data-view="both" hidden>
+      <article class="candidate" data-variant="a"><header class="candidate-label"><span>A</span><h3>Solid: every lit lamp is the accent</h3></header><div class="studio-panel" id="meters-a"></div></article>
+      <article class="candidate" data-variant="b"><header class="candidate-label"><span>B</span><h3>Shaded: lamps get stronger toward the top</h3></header><div class="studio-panel" id="meters-b"></div></article>
+      <article class="candidate" data-variant="c"><header class="candidate-label"><span>C</span><h3>Peak: quiet lamps, one strong lamp on top</h3></header><div class="studio-panel" id="meters-c"></div></article>
+      <article class="candidate" data-variant="d"><header class="candidate-label"><span>D</span><h3>Zones: accent, then amber, then red near the top</h3></header><div class="studio-panel" id="meters-d"></div></article>
     </section>
   </main>
   <footer class="studio-footer">Local seeded fixtures / no backend requests / prototypes only, shipped assets unchanged</footer>

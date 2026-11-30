@@ -16,10 +16,14 @@ including the new saved dice palette. the implementation and release review are
 tracked in [PR #1](https://github.com/ak--47/ak-web-design/pull/1).
 AK approved merging and shipping after the release review.
 
-## rounds 11-14: instruments, depth, time (open, 2026-11-30)
+## rounds 11-15: instruments, depth, time (2026-11-30)
 
-[the instrument studies](studio.html) hold four undecided A/B rounds. they are
-prototypes in `demo/studio*.js` and `demo/studio.css`; no shipped asset changed.
+[the instrument studies](studio.html) hold rounds 11-15. they are prototypes in
+`demo/studio*.js` and `demo/studio.css`. AK chose: **11 A** (arc knob),
+**12 B** (channel strips), **13 B preferred, ship both** (ridges and columns,
+both in the template), **14 A preferred, ship both** (playback and time as
+depth). round 15 is open. promotion is tracked in
+[plan 016](../plans/016-instruments-depth-time.md).
 
 | round | A | B |
 |---|---|---|
@@ -28,10 +32,15 @@ prototypes in `demo/studio*.js` and `demo/studio.css`; no shipped asset changed.
 | 13 [depth](studio.html#depth) | columns: one block per service and hour | ridges: one scope trace per service |
 | 14 [time](studio.html#time) | playback: one day of services, the field moves | time as depth: 60 daily ridges, the strip lights one |
 
+round 15, [meters](studio.html#meters), has four candidates for the strip's
+lamp meter: A solid, B shaded, C peak, D zones. AK asked for shade options and
+a pixel-exact indicator. the strip now uses whole lamps on a 9px grid that
+matches the fader's 9px step.
+
 fixed in every round: answer first, grouped exact entry, the Flat / 3D switch,
 orthographic height on one scale, the error-rate bands, the time strip, and
 the same seeded fixture. the 3D field is a 2D canvas with no library.
-`npm test -- studio` runs 25 checks.
+`npm test -- studio` runs 26 checks.
 
 ## review the chosen behavior together
 

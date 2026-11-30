@@ -193,6 +193,39 @@
         assert(box.height > box.width * 2, "the strip fader is taller than wide");
       });
 
+      await selectRound("meters");
+      await check("meters: 20 whole lamps on a 9px grid, lit count matches a recount, shades differ", () => {
+        assert(document.getElementById("studio-view").hidden, "the A / B filter is hidden for a four-way round");
+        for (const kind of ["solid", "shade", "peak", "zones"]) {
+          const { faders, top } = studio.meters[kind];
+          const start = faders.map((f) => Number(f.range.value));
+          try {
+            for (const f of faders) {
+              const lamps = [...f.meter.children];
+              same(lamps.length, studio.LAMPS, `${kind}: lamps`);
+              const boxes = lamps.map((lamp) => lamp.getBoundingClientRect());
+              assert(boxes.every((b) => Math.abs(b.height - 7) < 0.01 && Math.abs(b.width - 10) < 0.01), `${kind}: every lamp is 10 x 7px`);
+              assert(boxes.slice(1).every((b, i) => Math.abs(boxes[i].top - b.top - 9) < 0.01), `${kind}: lamps sit on a 9px pitch, bottom lamp first`);
+              const kept = Math.round((f.volume * Number(f.range.value)) / 100);
+              const lit = kept > 0 ? Math.max(1, Math.round((kept / top) * studio.LAMPS)) : 0;
+              same(f.meter.querySelectorAll(".is-lit").length, lit, `${kind} ${f.name}: lit lamps`);
+              same(f.meter.querySelectorAll(".is-peak").length, lit ? 1 : 0, `${kind} ${f.name}: one peak lamp`);
+            }
+            const big = faders.reduce((a, b) => (b.volume > a.volume ? b : a));
+            big.range.value = "100";
+            big.range.dispatchEvent(new Event("input", { bubbles: true }));
+            same(big.meter.querySelectorAll(".is-lit").length, studio.LAMPS, `${kind}: the largest service at 100% lights every lamp`);
+            const colors = new Set([...big.meter.children].map((lamp) => getComputedStyle(lamp).backgroundColor));
+            same(colors.size, { solid: 1, shade: studio.LAMPS, peak: 2, zones: 3 }[kind], `${kind}: distinct lamp colours at full scale`);
+            big.range.value = "0";
+            big.range.dispatchEvent(new Event("input", { bubbles: true }));
+            same(big.meter.querySelectorAll(".is-lit").length, 0, `${kind}: zero lights no lamp`);
+          } finally {
+            faders.forEach((f, i) => { f.handle.set(start[i]); f.range.dispatchEvent(new Event("input", { bubbles: true })); });
+          }
+        }
+      });
+
       await selectRound("depth");
       const rowOf = (service) => F.services.length - 1 - F.services.indexOf(service);
       for (const mode of ["columns", "ridge"]) {

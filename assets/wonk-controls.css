@@ -66,11 +66,17 @@
   min-width: 6rem;
   height: 44px;
 }
-.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)); }
-.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 32px; margin-top: -13px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: linear-gradient(to bottom, var(--ak-surface-2) 0 38%, var(--ak-hairline-strong) 38% 42%, var(--ak-surface-2) 42% 48%, var(--ak-a1-text) 48% 54%, var(--ak-surface-2) 54% 60%, var(--ak-hairline-strong) 60% 64%, var(--ak-surface-2) 64%); }
+/* grip: 26 x 34px outside, a 24 x 32px padding box inside. the three lines
+   use whole-pixel stops. --ak-hairline-strong is translucent, so the lines
+   sit over a solid --ak-surface-2 layer; without it the track shows through.
+   the track fill is clipped to the padding box; without that the gradient
+   repeats under the translucent border at the far end. */
+.wonk-fader { --wonk-fader-grip: linear-gradient(to bottom, var(--ak-surface-2) 0 12px, var(--ak-hairline-strong) 12px 13px, var(--ak-surface-2) 13px 15px, var(--ak-a1-text) 15px 17px, var(--ak-surface-2) 17px 19px, var(--ak-hairline-strong) 19px 20px, var(--ak-surface-2) 20px); }
+.wonk-fader .wonk-range::-webkit-slider-runnable-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) padding-box; }
+.wonk-fader .wonk-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 26px; height: 34px; margin-top: -13px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip), var(--ak-surface-2); }
 .wonk-fader .wonk-range::-webkit-slider-thumb:hover { transform: none; border-color: var(--ak-a1-text); }
-.wonk-fader .wonk-range::-moz-range-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)); }
-.wonk-fader .wonk-range::-moz-range-thumb { width: 24px; height: 32px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: linear-gradient(to bottom, var(--ak-surface-2) 0 48%, var(--ak-a1-text) 48% 54%, var(--ak-surface-2) 54%); }
+.wonk-fader .wonk-range::-moz-range-track { height: 8px; border: 1px solid var(--ak-hairline-strong); border-radius: var(--ak-radius); background: linear-gradient(to right, var(--ak-a1) var(--wonk-fader-fill, 0%), var(--ak-ground) var(--wonk-fader-fill, 0%)) padding-box; }
+.wonk-fader .wonk-range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 34px; border: 1px solid var(--ak-ink-2); border-radius: var(--ak-radius); background: var(--wonk-fader-grip), var(--ak-surface-2); }
 .wonk-fader-exact {
   width: 7rem;
   flex: 0 0 auto;
