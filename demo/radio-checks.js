@@ -177,6 +177,26 @@
   // ============================================================
   // 4. listBucket
   // ============================================================
+  check("mount: opts.prefix wins over data-prefix when the bucket comes from data-bucket", async () => {
+    const calls = [];
+    const fakeFetch = async (url) => {
+      calls.push(url);
+      return { ok: true, status: 200, json: async () => ({ items: [{ name: "opts/001 - AK - one.mp3", size: "1" }] }) };
+    };
+    const el = document.createElement("div");
+    el.dataset.bucket = "aktunes";
+    el.dataset.prefix = "data/";
+    document.body.appendChild(el);
+    try {
+      wonkRadio.mount(el, { prefix: "opts/", fetch: fakeFetch });
+      await waitFor(() => calls.length > 0, 2000, "the bucket listing");
+      assert(new URL(calls[0]).searchParams.get("prefix") === "opts/", `wrong prefix in ${calls[0]}`);
+    } finally {
+      wonkRadio.get(el)?.destroy();
+      el.remove();
+    }
+  });
+
   check("listBucket pages, keeps audio only, drops placeholders, and sorts", async () => {
     const calls = [];
     const pages = {

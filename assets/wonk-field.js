@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-field.js · a 3D field and a time strip, on a 2D canvas
+   WONK v0.6.1 · wonk-field.js · a 3D field and a time strip, on a 2D canvas
    window.wonkField (frozen): field, time, legend, bands.
 
    No library. Needs wonk-tokens.css, wonk.css, wonk-field.css, and
@@ -22,6 +22,19 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkField" also shows up on window)
+  if (Object.hasOwn(window, "wonkField")) {
+    console.warn("wonk-field.js is already loaded; this copy did nothing.");
+    return;
+  }
+
+  // a DOM with no media queries (jsdom) expresses no preference: every
+  // query reads as not matching, and its change listeners never fire
+  const wonkMedia = (query) => typeof window.matchMedia === "function"
+    ? window.matchMedia(query)
+    : Object.freeze({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
 
   const RAD = Math.PI / 180;
   const BANDS = 6;
@@ -50,7 +63,7 @@
   const TIME_OPTIONS = ["label", "count", "totals", "index", "speed", "valueText", "major", "minor", "onTime"];
   const LEGEND_OPTIONS = ["title", "labels"];
 
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const motion = wonkMedia("(prefers-reduced-motion: reduce)");
 
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -64,13 +77,19 @@
   const glide = (current, target, dtMs, tauMs) => current + (target - current) * (1 - Math.exp(-dtMs / tauMs));
 
   // ---- colour: any CSS colour -> rgba, OKLab mixing ----
-  const probe = document.createElement("canvas");
-  probe.width = probe.height = 1;
-  const probeCtx = probe.getContext("2d", { willReadFrequently: true });
+  // the probe is made on first use, so the file loads where no canvas
+  // exists (jsdom); a field drawn there throws at its first colour
+  let probeCtx = null;
   const parsed = new Map();
   function parse(color) {
     let hit = parsed.get(color);
     if (hit) return hit;
+    if (!probeCtx) {
+      const probe = document.createElement("canvas");
+      probe.width = probe.height = 1;
+      probeCtx = probe.getContext("2d", { willReadFrequently: true });
+      if (!probeCtx) throw new Error("wonkField: this page has no 2D canvas, so a field cannot draw");
+    }
     // a canvas ignores a value it cannot parse and keeps the last one:
     // two different starting values expose that
     probeCtx.fillStyle = "white";

@@ -38,6 +38,7 @@ load, `wonk.init(scope)` wires injected DOM. "auto" means no call is needed.
 | detail behind a fold | `.wonk-fold`, `.wonk-card--fold` | — | [hierarchy.md](hierarchy.md), [components.md § disclosure](components.md#disclosure) |
 | expandable row, long list | `.wonk-row-toggle`, `.wonk-more` | — | [components.md § disclosure](components.md#disclosure) |
 | open / close all folds | `.wonk-fold-all`, `data-fold-key` | `wonk.foldAll(root, open)` | [components.md § disclosure](components.md#disclosure) |
+| dashboard panels: roll, reorder, save | `.wonk-panels[data-cols]`, `.wonk-panel`, `data-panels-key`, `data-wonk-panels-toggle` | auto (`wonkPanels.init(host)` after a render, `wonkPanels.panels(el)`) | [panels.md](panels.md) |
 | live or loading | `.wonk-dot--live`, `data-wonk-live`, `.wonk-spectrum`, `.wonk-skeleton`, `.wonk-divider--live` | auto (`wonk.live(el)`) | [components.md § live](components.md#live--loading) |
 | empty state | `.wonk-empty` | — | [components.md § live](components.md#live--loading) |
 | empty, stale, failed result | `.wonk-state` + `data-state` | — | [data-tools.md § state copy](data-tools.md#state-copy-must-identify-the-cause) |

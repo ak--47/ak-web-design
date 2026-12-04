@@ -32,6 +32,7 @@ npm test                    # every check suite, headless
 | [motion](demo/motion.html) | eight replayable state-change effects and browser checks |
 | [radio](demo/radio.html) | shuffle player on a public GCS bucket, dock variant, browser checks |
 | [field and time](demo/field.html) | a 3D field as ridges or columns, flat or raised, with a legend, a readout, a table fold, and a time strip that plays through days; time as depth with one ridge per day; browser checks |
+| [panels](demo/panels.html) | dashboard panels that roll up, trade places by drag or Alt+Arrow, and keep their layout; a 2-column saved grid, a tile grid, a fixed stack; browser checks |
 | [app template](templates/app.html) | the starter: shell, drawer, theme toggle, drillable stats, records table, chart, 3D field with a time strip, radio dock |
 | [refined components](demo/refined.html) | saved dice palettes, grouped console fader, inline drills, compact records, shared motion, large symbol shuffle |
 | [instrument studies](demo/studio.html) | the record of A/B rounds 11-15: knobs, fader banks, 3D fields, views of time, meter shades. the chosen designs ship in 0.6.0; these pages keep the alternatives |
@@ -115,7 +116,7 @@ const SKILL = path.join(os.homedir(), ".agents/skills/ak-web-design/assets");
 const LOCAL = path.resolve("public/wonk");
 const FILES = ["wonk-fonts.css", "wonk-tokens.css", "wonk.css", "wonk.js"];
 
-const PINNED = "0.6.0"; // the WONK version this app vendors
+const PINNED = "0.6.1"; // the WONK version this app vendors
 
 test("vendored WONK files match the skill",
   { skip: !existsSync(SKILL) && `no skill checkout at ${SKILL} (CI): drift not checked` },
@@ -183,6 +184,7 @@ media-src 'self' https://storage.googleapis.com
 | code + json editor | `wonk-code.css`, `wonk-code.js`, `assets/vendor/prism/*` | `wonk-tokens.css`, `wonk.css` | [code.md](references/code.md) |
 | charts | `wonk-charts.js`, `assets/vendor/d3/*`, `assets/vendor/plot/*` | `wonk-tokens.css`, `wonk.css`; `wonk-data.js` for the sortable table view | [charts.md](references/charts.md) |
 | field and time strip | `wonk-field.css`, `wonk-field.js` | `wonk.css`, `wonk.js`; the instruments pack for the Ridges / Columns and Flat / 3D switches; the data pack for the table recipe | [field.md](references/field.md) |
+| panels | `wonk-panels.css`, `wonk-panels.js` | `wonk-tokens.css`, `wonk.css` (not `wonk.js`) | [panels.md](references/panels.md) |
 | radio | `wonk-radio.css`, `wonk-radio.js` | `wonk-tokens.css`, `wonk.css` (not `wonk.js`) | [radio.md](references/radio.md) |
 | fonts | `wonk-fonts.css`, `assets/fonts/*` | nothing; load it first | [install](#install) |
 
@@ -206,6 +208,7 @@ Plot):
 <link rel="stylesheet" href="/wonk/wonk-motion.css">
 <link rel="stylesheet" href="/wonk/wonk-code.css">
 <link rel="stylesheet" href="/wonk/wonk-field.css">
+<link rel="stylesheet" href="/wonk/wonk-panels.css">
 <link rel="stylesheet" href="/wonk/wonk-radio.css">
 <script defer src="/wonk/vendor/prism/prism-core.min.js"></script>
 <script defer src="/wonk/vendor/prism/prism-markup.min.js"></script>
@@ -224,6 +227,7 @@ Plot):
 <script defer src="/wonk/wonk-code.js"></script>
 <script defer src="/wonk/wonk-charts.js"></script>
 <script defer src="/wonk/wonk-field.js"></script>
+<script defer src="/wonk/wonk-panels.js"></script>
 <script defer src="/wonk/wonk-radio.js"></script>
 ```
 
@@ -321,6 +325,7 @@ choosing and tuning a pair, the semantic tokens, and the chart series: see
 | code + json | syntax highlighting, JSON editor | `#code` | code.md |
 | charts | Observable Plot theming, validated palettes | `#charts` | charts.md |
 | field and time | `.wonk-field-plot`, `.wonk-time`, `.wonk-field-legend`, `.wonk-field-readout` | `#field`, `demo/field.html` | field.md |
+| panels | `.wonk-panels`, `.wonk-panel`, `data-wonk-panels-toggle` | `#panels`, `demo/panels.html` | panels.md |
 | radio | `.wonk-radio`, `.wonk-radio--dock`, `data-wonk-radio` | `demo/radio.html` | radio.md |
 
 base JS API (`window.wonk`), full list in components.md:
@@ -456,7 +461,7 @@ grep -n "SECTION:instruments" demo/index.html demo/catalog.js
 
 then read only between the START and END lines. section names, in document
 order: chrome, hero, type, color, buttons, forms, badges, cards, table,
-tabs, overlays, code, charts, field, live, nav, alerts, disclosure, exotic,
+tabs, overlays, code, charts, field, live, nav, alerts, disclosure, panels, exotic,
 empty, instruments, datatools, drill, motion, footer. `boot` is script-only. `drill`
 keeps its script inline in its own section. `field` draws from the seeded
 fixture in `demo/field-fixture.js`, shared with `demo/field.html`. before committing a change to either file, confirm the count
@@ -493,12 +498,13 @@ exists, with its license).
 | `radio` | `demo/radio.html` | `wonkRadioChecks` |
 | `data` | `demo/index.html` | `wonkDataChecks` |
 | `charts` | `demo/index.html` | `wonkChartsChecks`: the charts pack, then the gallery's own wiring: the field section (both fields, the shared time strip, switch and readout) and the channel strips |
-| `gallery` | `demo/index.html` | smoke: both fields, the time strip, the legend, a lit strip lamp, the zones fader, and the nav links to the field exist |
+| `gallery` | `demo/index.html` | smoke: both fields, the time strip, the legend, a lit strip lamp, the zones fader, the panels section, and the nav links to the field and the panels exist |
 | `template` | `templates/app.html` | smoke: page loads with no errors and key selectors exist |
 | `refined` | `demo/refined.html` | `wonkRefinedChecks`: palette contrast/persistence, grouped entry, inline drills, glyph lifecycle |
 | `studies` | `demo/review.html` | `wonkStudyChecks`: selected reading, editing and workspace interactions |
 | `study-baseline` | `demo/compare.html` | `wonkStudyChecks`: approved baseline contracts |
 | `studio` | `demo/studio.html` | `wonkStudioChecks`: the study prototypes of rounds 11-15 (knobs, data scope, fader banks, meters, 3D field picking, time strip) |
+| `panels` | `demo/panels.html` | `wonkPanelsChecks`: structure and aria, toggle and the all-panels button, swap, mouse and touch drag, Escape and cancel, Alt+Arrow, save and restore with stale ids, two grids, re-render, errors, unreadable storage, tile mode, columns |
 | `field` | `demo/field.html` | `wonkFieldChecks`: option validation, picking in both modes, live mode switch, keyboard reading, flat and raised views, drag, legend repaint, time strip scrub and play, table recipe, lifecycle |
 
 the console path still works: serve the repo, open the page, and run

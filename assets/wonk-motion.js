@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-motion.js · purposeful motion pack for the WONK system
+   WONK v0.6.1 · wonk-motion.js · purposeful motion pack for the WONK system
    Dependency-free. Pairs with assets/wonk-motion.css. Requires
    wonk-tokens.css to already be loaded (durations come from it).
 
@@ -22,7 +22,20 @@
 (() => {
   "use strict";
 
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkMotion" also shows up on window)
+  if (Object.hasOwn(window, "wonkMotion")) {
+    console.warn("wonk-motion.js is already loaded; this copy did nothing.");
+    return;
+  }
+
+  // a DOM with no media queries (jsdom) expresses no preference: every
+  // query reads as not matching, and its change listeners never fire
+  const wonkMedia = (query) => typeof window.matchMedia === "function"
+    ? window.matchMedia(query)
+    : Object.freeze({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
+
+  const mql = wonkMedia("(prefers-reduced-motion: reduce)");
 
   const token = (name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim();

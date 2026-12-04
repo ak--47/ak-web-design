@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-data.js · records table, drill-down dialog, CSV export
+   WONK v0.6.1 · wonk-data.js · records table, drill-down dialog, CSV export
    window.wonkData (frozen): table, drill, drills, toCSV.
 
    Requires wonk.js (wonk.fmt formats every number; row toggles,
@@ -12,6 +12,13 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkData" also shows up on window)
+  if (Object.hasOwn(window, "wonkData")) {
+    console.warn("wonk-data.js is already loaded; this copy did nothing.");
+    return;
+  }
 
   const TYPES = new Set(["text", "num", "money", "pct", "date", "duration", "badge", "link"]);
   const NUMERIC = new Set(["num", "money", "pct", "duration"]);

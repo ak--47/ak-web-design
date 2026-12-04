@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-code.js · syntax highlighting + JSON editor for WONK
+   WONK v0.6.1 · wonk-code.js · syntax highlighting + JSON editor for WONK
    Requires wonk-tokens.css + wonk.css already loaded, and Prism
    (core + grammars) loaded before this script. See
    references/code.md for the exact vendor load order and the
@@ -21,6 +21,13 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkCode" also shows up on window)
+  if (Object.hasOwn(window, "wonkCode")) {
+    console.warn("wonk-code.js is already loaded; this copy did nothing.");
+    return;
+  }
 
   // Canonical Prism grammar keys this pack vendors. "clike" is a
   // building block for javascript, not usually requested directly,

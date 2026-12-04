@@ -1,13 +1,26 @@
 /* ============================================================
-   WONK v0.6.0 · wonk.js · behaviors for the WONK design system
-   Dependency-free. Safe to load once per page.
+   WONK v0.6.1 · wonk.js · behaviors for the WONK design system
+   Dependency-free. A second copy on one page warns and does nothing.
    Everything respects prefers-reduced-motion.
    ============================================================ */
 (() => {
   "use strict";
 
+  // one copy per page: a second copy would wire every delegated listener twice
+  // (own property: an element with id="wonk" also shows up on window)
+  if (Object.hasOwn(window, "wonk")) {
+    console.warn(`wonk.js is already loaded (v${window.wonk.version}); this copy did nothing.`);
+    return;
+  }
+
+  // a DOM with no media queries (jsdom) expresses no preference: every
+  // query reads as not matching, and its change listeners never fire
+  const wonkMedia = (query) => typeof window.matchMedia === "function"
+    ? window.matchMedia(query)
+    : Object.freeze({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
+
   // live, not read once: the OS preference can flip mid-session
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mql = wonkMedia("(prefers-reduced-motion: reduce)");
   const reduced = () => mql.matches;
   const rand = (min, max) => min + Math.random() * (max - min);
   const token = (name) =>
@@ -2180,7 +2193,7 @@
     }
     const theme = Object.prototype.hasOwnProperty.call(THEMES, stored)
       ? THEMES[stored]
-      : window.matchMedia("(prefers-color-scheme: light)").matches ? "paper" : "dark";
+      : wonkMedia("(prefers-color-scheme: light)").matches ? "paper" : "dark";
     applyTheme(theme);
     return theme;
   }
@@ -2212,7 +2225,7 @@
       return;
     }
     WIRED.drawer.add(btn);
-    const mq = window.matchMedia(DRAWER_QUERY);
+    const mq = wonkMedia(DRAWER_QUERY);
     const isOpen = () => side.classList.contains("is-open");
     const set = (open) => {
       side.classList.toggle("is-open", open);
@@ -2293,6 +2306,6 @@
     vu, knob, numberInput, scope: scopeWidget, glossary, tip, hint, foldAll, foldState, fmt,
     theme: { init: initTheme },
     palette: Object.freeze({ init: initPalette, roll: rollPalette, generate: generatePalette, mount: palettePicker, presets: Object.freeze([...PAIRS]) }),
-    drawer, version: "0.6.0",
+    drawer, version: "0.6.1",
   };
 })();
