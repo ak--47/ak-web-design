@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-controls.js · instrument controls pack for WONK data tools
+   WONK v0.6.1 · wonk-controls.js · instrument controls pack for WONK data tools
    Depends on wonk.js (loaded first) and wonk-controls.css.
    Dependency-free otherwise. Safe to load once per page.
 
@@ -19,6 +19,19 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkControls" also shows up on window)
+  if (Object.hasOwn(window, "wonkControls")) {
+    console.warn("wonk-controls.js is already loaded; this copy did nothing.");
+    return;
+  }
+
+  // a DOM with no media queries (jsdom) expresses no preference: every
+  // query reads as not matching, and its change listeners never fire
+  const wonkMedia = (query) => typeof window.matchMedia === "function"
+    ? window.matchMedia(query)
+    : Object.freeze({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
 
   // shared: parse a data-*/attribute value that may be undefined, null, or
   // an empty string (the native default for unset <input> min/max/step
@@ -429,7 +442,7 @@
     const radios = [...el.querySelectorAll("input[type=radio]")];
     if (!track || !radios.length) return null;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = wonkMedia("(prefers-reduced-motion: reduce)").matches;
     let glide = null;
     if (!reduced) {
       glide = document.createElement("span");

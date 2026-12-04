@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-charts.js · Observable Plot, themed from WONK tokens
+   WONK v0.6.1 · wonk-charts.js · Observable Plot, themed from WONK tokens
    window.wonkCharts (frozen): plot.
 
    Needs the d3 and Plot globals: load assets/vendor/d3/d3.min.js,
@@ -19,6 +19,13 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkCharts" also shows up on window)
+  if (Object.hasOwn(window, "wonkCharts")) {
+    console.warn("wonk-charts.js is already loaded; this copy did nothing.");
+    return;
+  }
 
   const NUMERIC = new Set(["num", "money", "pct", "duration"]);
   const UNKNOWN = "—";

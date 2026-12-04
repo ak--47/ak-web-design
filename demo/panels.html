@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" class="wonk" data-pair="metathesis">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WONK panels · roll, reorder, save</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-size='24' text-anchor='middle' fill='%233fc9c9'%3E%E2%88%BF%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("wonk-theme");if(t==="paper"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.setAttribute("data-theme","paper")}catch(e){}</script>
+<link rel="stylesheet" href="../assets/wonk-fonts.css">
+<link rel="stylesheet" href="../assets/wonk-tokens.css">
+<link rel="stylesheet" href="../assets/wonk.css">
+<script defer src="../assets/wonk.js"></script>
+<!-- panels pack: what this page demos -->
+<link rel="stylesheet" href="../assets/wonk-panels.css">
+<script defer src="../assets/wonk-panels.js"></script>
+<!-- automated checks: defines window.wonkPanelsChecks, runs nothing on load.
+     Open the console and call: await wonkPanelsChecks.run() -->
+<script defer src="panels-checks.js"></script>
+<style>
+  /* demo-page-only layout */
+  body { margin: 0; }
+  .demo-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--ak-s3); flex-wrap: wrap; padding: var(--ak-s4) var(--ak-s8); border-bottom: var(--ak-hairline-w) solid var(--ak-hairline); }
+  .demo-main { padding: var(--ak-s8); max-width: 80rem; margin: 0 auto; }
+  .demo-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ak-s3); flex-wrap: wrap; }
+  .demo-head h2 { margin: 0; }
+  .demo-note { color: var(--ak-ink-2); max-width: 70ch; }
+  .fx-svc { display: grid; grid-template-columns: 1fr auto auto; gap: var(--ak-s4); font-family: var(--ak-font-mono); font-size: var(--ak-text-xs); align-items: center; }
+  .fx-svc .wonk-dot { margin-right: var(--ak-s2); }
+  .fx-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ak-s3); }
+  .fx-stats .wonk-num { font-size: var(--ak-text-xl); }
+  .fx-bar { display: grid; grid-template-columns: 7rem 1fr 3rem; gap: var(--ak-s2); align-items: center; font-family: var(--ak-font-mono); font-size: var(--ak-text-xs); }
+  .fx-bar i { display: block; height: 6px; border-radius: 2px; background: var(--ak-a1); }
+  .fx-bar span:last-child { text-align: right; }
+  .fx-spark { display: flex; align-items: flex-end; gap: 3px; height: 56px; }
+  .fx-spark i { flex: 1; background: var(--ak-a1); border-radius: 1px; }
+</style>
+</head>
+<body>
+<header class="demo-topbar">
+  <span class="wonk-label"><a href="index.html">WONK</a> / panels</span>
+  <button type="button" class="wonk-btn" data-wonk-theme-toggle>Theme</button>
+</header>
+<main class="demo-main">
+  <h1>Panels</h1>
+  <p class="demo-note">Click a header to roll a panel. Drag a header onto another panel to trade places, or focus a header and press Alt plus an arrow key. The first grid saves its layout in this browser: reload and it comes back.</p>
+
+  <section class="wonk-section" id="dashboard">
+    <div class="demo-head">
+      <h2>2 columns, saved</h2>
+      <div class="wonk-row">
+        <button type="button" class="wonk-btn" data-wonk-panels-toggle data-target="#dash">Collapse all</button>
+        <button type="button" class="wonk-btn wonk-btn--quiet" id="dash-reset">Reset layout</button>
+      </div>
+    </div>
+    <div class="wonk-panels" id="dash" data-cols="2" data-panels-key="wonk-demo-dashboard">
+      <section class="wonk-panel" data-panel-id="health">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Health</span><span class="wonk-panel-facts">6 services</span><span class="wonk-panel-peek">1 watch</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-svc"><span><i class="wonk-dot"></i>api</span><span>0.0% 5xx</span><span>ok</span></div>
+          <div class="fx-svc"><span><i class="wonk-dot"></i>web</span><span>0.1% 5xx</span><span>ok</span></div>
+          <div class="fx-svc"><span><i class="wonk-dot" style="background:var(--ak-warn)"></i>worker</span><span>mem 88%</span><span>watch</span></div>
+          <div class="fx-svc"><span><i class="wonk-dot"></i>sync</span><span>0.0% 5xx</span><span>ok</span></div>
+        </div>
+      </section>
+      <section class="wonk-panel" data-panel-id="cost">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Cost</span><span class="wonk-panel-facts">last 24h</span><span class="wonk-panel-peek">$41.20</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-stats"><div class="wonk-stat"><span class="wonk-label">today</span><span class="wonk-num">$41.20</span></div><div class="wonk-stat"><span class="wonk-label">idle</span><span class="wonk-num">$9.80</span></div><div class="wonk-stat"><span class="wonk-label">jobs</span><span class="wonk-num">$6.15</span></div></div>
+          <p>The worker bills about 25 instance hours a day at one minimum instance.</p>
+        </div>
+      </section>
+      <section class="wonk-panel" data-panel-id="errors" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Error lines</span><span class="wonk-panel-facts">by service</span><span class="wonk-panel-peek">312</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-bar"><span>worker</span><i style="width:92%"></i><span>184</span></div>
+          <div class="fx-bar"><span>web</span><i style="width:41%"></i><span>81</span></div>
+          <div class="fx-bar"><span>api</span><i style="width:18%"></i><span>35</span></div>
+          <div class="fx-bar"><span>sync</span><i style="width:6%"></i><span>12</span></div>
+        </div>
+      </section>
+      <section class="wonk-panel" data-panel-id="requests">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Requests</span><span class="wonk-panel-facts">per hour</span><span class="wonk-panel-peek">18.4K</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-spark" id="spark" role="img" aria-label="Requests per hour over the last 20 hours, peak 18.4K at 14:00"></div>
+          <p>Peak at 14:00. p95 latency 412 ms.</p>
+        </div>
+      </section>
+      <section class="wonk-panel" data-panel-id="deploys" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Deploys</span><span class="wonk-panel-facts">this week</span><span class="wonk-panel-peek">7</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-svc"><span>web r241</span><span>Tue 10:12</span><span>ok</span></div>
+          <div class="fx-svc"><span>api r1180</span><span>Wed 16:40</span><span>ok</span></div>
+          <div class="fx-svc"><span>worker r96</span><span>Thu 09:03</span><span>rolled back</span></div>
+        </div>
+      </section>
+      <section class="wonk-panel" data-panel-id="jobs" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Jobs</span><span class="wonk-panel-facts">scheduled</span><span class="wonk-panel-peek">1 failed</span></button>
+        <div class="wonk-panel-body">
+          <div class="fx-svc"><span>nightly-sync</span><span>48 runs</span><span>ok</span></div>
+          <div class="fx-svc"><span>metrics-rollup</span><span>24 runs</span><span>ok</span></div>
+          <div class="fx-svc"><span>digest-hourly</span><span>24 runs</span><span>1 failed</span></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="wonk-section" id="tiles">
+    <div class="demo-head">
+      <h2>3 columns, closed panels as tiles</h2>
+      <button type="button" class="wonk-btn" data-wonk-panels-toggle>Collapse all</button>
+    </div>
+    <p class="demo-note"><code>data-closed="tile"</code>: a closed panel keeps its cell and shows its headline number. Not saved (no key).</p>
+    <div class="wonk-panels" data-cols="3" data-closed="tile">
+      <section class="wonk-panel" data-panel-id="signups" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Signups</span><span class="wonk-panel-facts">7 days</span></button>
+        <div class="wonk-panel-tile"><span class="wonk-num">1,284</span><small>new accounts</small></div>
+        <div class="wonk-panel-body"><p>Up 12% on the week before. Most came from the docs site.</p></div>
+      </section>
+      <section class="wonk-panel" data-panel-id="active" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Active</span><span class="wonk-panel-facts">today</span></button>
+        <div class="wonk-panel-tile"><span class="wonk-num">9,410</span><small>people</small></div>
+        <div class="wonk-panel-body"><p>Weekday peak. Weekend days run about 40% lower.</p></div>
+      </section>
+      <section class="wonk-panel" data-panel-id="churn" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Churn</span><span class="wonk-panel-facts">30 days</span></button>
+        <div class="wonk-panel-tile"><span class="wonk-num">2.1%</span><small>of accounts</small></div>
+        <div class="wonk-panel-body"><p>Flat for three months. The top reason given is price.</p></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="wonk-section" id="stack">
+    <div class="demo-head"><h2>1 column, fixed order</h2></div>
+    <p class="demo-note"><code>data-reorder="off"</code>: panels still roll; drag and Alt+Arrow do nothing.</p>
+    <div class="wonk-panels" data-cols="1" data-reorder="off">
+      <section class="wonk-panel" data-panel-id="how" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">How this works</span></button>
+        <div class="wonk-panel-body"><p>Every number on this page is a fixture. A real app renders its panels, then calls <code>wonkPanels.init(host)</code>.</p></div>
+      </section>
+      <section class="wonk-panel" data-panel-id="sources" data-open="false">
+        <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Sources</span><span class="wonk-panel-facts">3 feeds</span></button>
+        <div class="wonk-panel-body"><p>Logs, metrics, and the nightly snapshot.</p></div>
+      </section>
+    </div>
+  </section>
+</main>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    wonk.theme.init();
+    const spark = document.getElementById("spark");
+    for (const h of [30, 42, 38, 55, 61, 48, 70, 82, 77, 90, 66, 58, 73, 95, 88, 64, 52, 47, 60, 72]) {
+      const i = document.createElement("i");
+      i.style.height = `${h}%`;
+      spark.append(i);
+    }
+    document.getElementById("dash-reset").addEventListener("click", () => wonkPanels.panels(document.getElementById("dash")).reset());
+  });
+</script>
+</body>
+</html>

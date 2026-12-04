@@ -40,8 +40,13 @@ bug, and copy), a WONK audit, and the dm4 radio.
 | 014 | mp-tweaks | Suggested improvements from the MP Tweaks 0.4 upgrade (rest glyph, icon glyphs, tight button tracking, density floor, narrow header) | M | 013 | DONE in 0.5.0 (item 5, narrow header, skipped by AK) |
 | 015 | cerebros | The inline drill table is capped at 65ch | S | 013 | DONE in 0.5.0 (drill body also drops the fold rail, per AK) |
 | 016 | AK studies | Instruments, depth, and time: knob v2, fader feel, channel strips, 3D field pack, time strip, gallery and template features, stale pass | L | 015 | DONE in 0.6.0 (QUES 2, 3, 5 left open in the plan) |
+| 017 | AK A/B | Panels pack (roll, swap by drag, saved layout) + 0.6.1 release hardening (jsdom load, one copy per page) | M-L | 016 | DONE in 0.6.1 |
 
-All plans are DONE and live in `completed/`. `npm test`: 341 passed, 0 failed.
+All plans are DONE and live in `completed/`. `npm test`: 363 passed, 0 failed.
+
+AK's decisions for 017 (2026-12-03, picked in a browser A/B): roll motion C
+(stagger + peek), one flip button (Y), closed panels shrink by default with a
+tile variant, drop swaps, the whole header is the handle (no grips).
 
 AK's decisions for 014/015 (2026-11-13): ship 014 items 1-4, skip item 5; the
 inline drill body is flush left with no rail; the release is 0.5.0 (new API).

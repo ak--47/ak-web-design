@@ -1,0 +1,178 @@
+/* ============================================================
+   WONK v0.6.1 · wonk-panels.css · dashboard panels: roll, reorder, save
+   Pairs with wonk-panels.js. Requires wonk-tokens.css + wonk.css; load
+   after wonk.css.
+
+   .wonk-panels       the grid; data-cols 1 | 2 | 3 | 4 | row
+   .wonk-panel        one panel; data-open="false" starts it closed
+   .wonk-panel-head   the button: title, facts, peek, + mark
+   .wonk-panel-tile   the big closed-state number (data-closed="tile")
+   .wonk-panel-body   the content; wonk-panels.js wraps its children in
+                      .wonk-panel-clip > .wonk-panel-inner
+
+   Motion: the body rolls (grid rows 0fr -> 1fr), its direct children
+   step in 6px, 50ms apart; reduced motion makes all of it instant.
+   Tokens only. See references/panels.md.
+   ============================================================ */
+
+/* ---- grid ---- */
+.wonk-panels {
+  --wonk-panels-cols: 1;
+  display: grid;
+  gap: var(--ak-s3);
+  grid-template-columns: repeat(var(--wonk-panels-cols), minmax(0, 1fr));
+  align-items: start;
+}
+.wonk-panels[data-cols="2"] { --wonk-panels-cols: 2; }
+.wonk-panels[data-cols="3"] { --wonk-panels-cols: 3; }
+.wonk-panels[data-cols="4"] { --wonk-panels-cols: 4; }
+.wonk-panels[data-cols="row"] {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 1fr);
+  overflow-x: auto;
+  padding-bottom: var(--ak-s2);
+}
+.wonk-panels[data-closed="tile"] { align-items: stretch; }
+@media (max-width: 760px) {
+  .wonk-panels:not([data-cols="row"]) { --wonk-panels-cols: 1; }
+}
+
+/* ---- panel ---- */
+.wonk-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--ak-surface);
+  border: var(--ak-hairline-w) solid var(--ak-hairline);
+  border-radius: var(--ak-radius);
+}
+.wonk-panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ak-s3);
+  width: 100%;
+  margin: 0;
+  padding: var(--ak-s4) var(--ak-s6);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--ak-radius);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background var(--ak-t-fast) var(--ak-ease);
+}
+.wonk-panels[data-reorder="off"] .wonk-panel-head { cursor: pointer; }
+.wonk-panel-head:hover { background: var(--ak-hover); }
+.wonk-panel-head:focus-visible { outline: 2px solid var(--ak-a1-text); outline-offset: 2px; }
+.wonk-panel-title {
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-text-xs);
+  letter-spacing: var(--ak-track-label);
+  text-transform: uppercase;
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+.wonk-panel-facts {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-text-xs);
+  color: var(--ak-ink-3);
+}
+/* with no facts, the peek and the mark still sit at the right */
+.wonk-panel-title + .wonk-panel-peek,
+.wonk-panel-title + .wonk-panel-mark { margin-left: auto; }
+.wonk-panel-peek {
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-text-sm);
+  color: var(--ak-a1-text);
+  white-space: nowrap;
+  transition: opacity var(--ak-t-med) var(--ak-ease), transform var(--ak-t-med) var(--ak-ease);
+}
+.wonk-panel:not([data-open="false"]) .wonk-panel-peek { opacity: 0; transform: translateX(6px); }
+.wonk-panels[data-closed="tile"] .wonk-panel-peek { display: none; }
+.wonk-panel-mark {
+  font-family: var(--ak-font-mono);
+  color: var(--ak-ink-3);
+  transition: transform var(--ak-t-med) var(--ak-ease), color var(--ak-t-fast) var(--ak-ease);
+}
+.wonk-panel:not([data-open="false"]) .wonk-panel-mark { transform: rotate(45deg); color: var(--ak-a1-text); }
+
+/* ---- roll + stagger ---- */
+.wonk-panel-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--ak-t-slow) var(--ak-ease-out);
+}
+.wonk-panel:not([data-open="false"]) > .wonk-panel-body { grid-template-rows: 1fr; }
+.wonk-panel-clip { min-height: 0; overflow: hidden; }
+.wonk-panel-inner {
+  display: grid;
+  gap: var(--ak-s3);
+  padding: var(--ak-s4) var(--ak-s6) var(--ak-s6);
+  border-top: var(--ak-hairline-w) solid var(--ak-hairline);
+  font-size: var(--ak-text-sm);
+  color: var(--ak-ink-2);
+}
+.wonk-panel-inner > :where(*) { margin: 0; }
+.wonk-panel-inner > * {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--ak-t-med) var(--ak-ease), transform var(--ak-t-med) var(--ak-ease-out);
+}
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > * { opacity: 1; transform: none; }
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > :nth-child(1) { transition-delay: 60ms; }
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > :nth-child(2) { transition-delay: 110ms; }
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > :nth-child(3) { transition-delay: 160ms; }
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > :nth-child(4) { transition-delay: 210ms; }
+.wonk-panel:not([data-open="false"]) .wonk-panel-inner > :nth-child(n + 5) { transition-delay: 260ms; }
+
+/* ---- closed panel as a tile: keeps its cell, shows the headline number ---- */
+.wonk-panel-tile { display: none; }
+.wonk-panels[data-closed="tile"] .wonk-panel[data-open="false"] > .wonk-panel-tile {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: var(--ak-s2);
+  padding: 0 var(--ak-s6) var(--ak-s4);
+  animation: wonk-panel-tile-in var(--ak-t-slow) var(--ak-ease-out) both;
+}
+.wonk-panel-tile .wonk-num { font-size: var(--ak-text-2xl); line-height: 1.1; color: var(--ak-ink); }
+.wonk-panel-tile small { padding-bottom: 4px; font-family: var(--ak-font-mono); font-size: var(--ak-text-xs); color: var(--ak-ink-3); }
+@keyframes wonk-panel-tile-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---- drag: the source, the drop target, the ghost ---- */
+.wonk-panel.is-drag-source { background: transparent; border-style: dashed; border-color: var(--ak-a1-text); }
+.wonk-panel.is-drag-source > * { opacity: 0.15; }
+.wonk-panel.is-drop-target { outline: 2px solid var(--ak-a1-text); outline-offset: 3px; }
+.wonk-panel-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  box-shadow: var(--ak-shadow);
+  transform-origin: 2rem 1.25rem;
+  transition: transform var(--ak-t-fast) var(--ak-ease);
+}
+.wonk-panel-ghost.is-lifted { transform: rotate(-1.2deg) scale(1.02); }
+html.wonk-panels-dragging, html.wonk-panels-dragging * { cursor: grabbing !important; }
+html.wonk-panels-dragging { user-select: none; -webkit-user-select: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wonk-panel-body,
+  .wonk-panel-inner > *,
+  .wonk-panel-peek,
+  .wonk-panel-mark,
+  .wonk-panel-ghost { transition: none !important; }
+  .wonk-panels[data-closed="tile"] .wonk-panel[data-open="false"] > .wonk-panel-tile { animation: none; }
+  .wonk-panel-ghost.is-lifted { transform: none; }
+}

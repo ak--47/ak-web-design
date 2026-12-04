@@ -5,6 +5,46 @@ This file is the upgrade guide for apps that vendor a copy of `assets/`.
 `--wonk-version` token always carry the same number; `npm test` fails when
 they differ.
 
+## 0.6.1 (2026-12-03)
+
+Copy the complete `assets/` folder (two new files) and update the
+consuming app's version pin. Nothing changes on screen without an edit
+in the app. Every asset header now says 0.6.1.
+
+- **Panels pack (new).** `wonk-panels.css` + `wonk-panels.js`
+  (`window.wonkPanels`: `init`, `panels`). A `.wonk-panels` grid
+  (`data-cols` 1, 2, 3, 4, or `row`) of `.wonk-panel` sections that roll
+  up with a stagger, show a peek value while closed, and trade places when
+  one is dragged onto another (whole header, no grips; touch holds 300ms;
+  Alt+Arrow on a focused head). `data-closed="tile"` keeps a closed panel's
+  cell and shows its headline number. `data-panels-key` saves order and
+  open state to `localStorage`; every change fires `wonk:panels`.
+  `data-wonk-panels-toggle` is one button that reads "Collapse all" or
+  "Expand all". Under 760px every grid is one column. references/panels.md
+  has the contract; `demo/panels.html` is the gallery.
+- **Loads under jsdom.** No asset calls `window.matchMedia` or touches a
+  canvas at load any more. With no `matchMedia` (jsdom, vitest), every
+  media query reads as not matching. Apps can drop their `matchMedia`
+  and `CSS` polyfills from unit tests that only load WONK. `wonk-motion.js`
+  still needs `wonk-tokens.css` in the page (it reads durations at load,
+  by design). `wonkField` now throws a named error when the page has no 2D
+  canvas, at the first draw instead of at load.
+- **One copy per page.** Every asset checks for its own global. A second
+  copy warns that it "is already loaded" and that "this copy did nothing",
+  and returns. The check is an own property of `window`, so an element
+  with `id="wonk"` (or `id="wonkPanels"`, …) is not taken for a loaded copy.
+  Before, a second `wonk.js` wired every delegated listener twice (row
+  toggles flipped open and shut). A loader still should not add a second
+  copy of a stylesheet: a late `wonk.css` overrides the app's own CSS.
+- **Radio prefix.** `wonkRadio.mount(el, { prefix })` now wins over
+  `data-prefix` when the bucket comes from `data-bucket`, as radio.md
+  says. Before, the option was ignored there.
+- **Docs.** The README drift-test example pins 0.6.1. code.md names the
+  `data-wonk-code-skipped` marker a size-limited block gets.
+- **Checks** (nothing to copy). `npm test` adds a jsdom load check (every
+  asset, then each asset twice; new dev dependency `jsdom`), the `panels`
+  suite, and panels selectors in the `gallery` smoke suite.
+
 ## 0.6.0 (2026-11-30)
 
 Copy the complete `assets/` folder and update the consuming app's version pin.

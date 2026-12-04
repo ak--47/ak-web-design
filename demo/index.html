@@ -19,7 +19,7 @@
 
   Section names, in document order: chrome, hero, type, color,
   buttons, forms, badges, cards, table, tabs, overlays, code, charts,
-  field, live, nav, alerts, disclosure, exotic, empty, instruments,
+  field, live, nav, alerts, disclosure, panels, exotic, empty, instruments,
   datatools, drill, motion, footer, boot. footer has no script section;
   drill keeps its script inline in its own section. boot runs every
   render*() function once and wires the sidebar scrollspy.
@@ -50,6 +50,7 @@
 <link rel="stylesheet" href="../assets/wonk-motion.css">
 <link rel="stylesheet" href="../assets/wonk-code.css">
 <link rel="stylesheet" href="../assets/wonk-field.css">
+<link rel="stylesheet" href="../assets/wonk-panels.css">
 <link rel="stylesheet" href="catalog.css">
 
 <!-- charts pack vendor: d3 7.9.0, then Observable Plot 0.6.17 (it
@@ -87,6 +88,7 @@
 <!-- field pack: wonkField.field / time / legend (needs wonk.js; its
      Flat / 3D switch is .wonk-segmented from the instruments pack) -->
 <script defer src="../assets/wonk-field.js"></script>
+<script defer src="../assets/wonk-panels.js"></script>
 <!-- the seeded fixture of the field section, shared with field.html -->
 <script defer src="field-fixture.js"></script>
 <!-- browser-callable checks for wonk-code, not run automatically --
@@ -120,6 +122,7 @@
     <a class="wonk-navlink" href="#nav">Nav</a>
     <a class="wonk-navlink" href="#alerts">Alerts</a>
     <a class="wonk-navlink" href="#disclosure">Disclosure</a>
+    <a class="wonk-navlink" href="#panels">Panels</a>
     <a class="wonk-navlink" href="#exotic">Exotic</a>
     <a class="wonk-navlink" href="#empty">Empty</a>
     <a class="wonk-navlink" href="#instruments">Instruments</a>
@@ -129,6 +132,7 @@
     <div class="wonk-label" style="margin-top:var(--ak-s4)">Galleries</div>
     <a class="wonk-navlink" href="instruments.html">Instruments gallery</a>
     <a class="wonk-navlink" href="field.html">Field gallery</a>
+    <a class="wonk-navlink" href="panels.html">Panels gallery</a>
     <a class="wonk-navlink" href="workbench.html">Data workbench</a>
     <a class="wonk-navlink" href="motion.html">Motion library</a>
     <a class="wonk-navlink" href="radio.html">Radio</a>
@@ -774,6 +778,31 @@ order by latency desc;</code></pre>
         </div>
       </section>
       <!-- SECTION:disclosure END -->
+
+      <hr class="wonk-divider">
+
+      <!-- SECTION:panels START (no script section: wonk-panels.js enhances .wonk-panels on load) -->
+      <section class="demo-section wonk-reveal" id="panels">
+        <div class="wonk-label">dashboard panels</div>
+        <h3>Roll up, drag to trade places, keep the layout</h3>
+        <p>Click a header to roll a panel. Drag a header onto another panel, or press Alt plus an arrow key on a focused header. The full gallery is <a href="panels.html">panels.html</a>.</p>
+        <div class="wonk-row"><button type="button" class="wonk-btn" data-wonk-panels-toggle data-target="#panels-demo">Collapse all</button></div>
+        <div class="wonk-panels" id="panels-demo" data-cols="3">
+          <section class="wonk-panel" data-panel-id="health">
+            <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Health</span><span class="wonk-panel-facts">4 services</span><span class="wonk-panel-peek">1 watch</span></button>
+            <div class="wonk-panel-body"><p>3 services are ok.</p><p>The worker is on watch: memory at 88%.</p></div>
+          </section>
+          <section class="wonk-panel" data-panel-id="cost">
+            <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Cost</span><span class="wonk-panel-facts">last 24h</span><span class="wonk-panel-peek">$41.20</span></button>
+            <div class="wonk-panel-body"><p><span class="wonk-num">$41.20</span> today, <span class="wonk-num">$9.80</span> of it idle.</p></div>
+          </section>
+          <section class="wonk-panel" data-panel-id="errors" data-open="false">
+            <button type="button" class="wonk-panel-head"><span class="wonk-panel-title">Error lines</span><span class="wonk-panel-facts">24h</span><span class="wonk-panel-peek">312</span></button>
+            <div class="wonk-panel-body"><p>184 from the worker, 81 from the web service.</p></div>
+          </section>
+        </div>
+      </section>
+      <!-- SECTION:panels END -->
 
       <hr class="wonk-divider">
 

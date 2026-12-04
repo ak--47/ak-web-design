@@ -59,7 +59,7 @@ you need. Supported: `markup`/`html`/`xml`/`svg`, `css`, `clike`,
   `language` defaults to `el.dataset.language`, then `"json"`. Returns
   `{ok, skipped?, reason?}`: `{ok:true}` on success; `{ok:true,
   skipped:"size-limit"}` over `MAX_HIGHLIGHT_CHARS`, left as plain safe
-  text; `{ok:false, reason:"vendor-unavailable"|"unsupported-language"|"highlight-error"}`
+  text, with `el.dataset.wonkCodeSkipped = "size-limit"`; `{ok:false, reason:"vendor-unavailable"|"unsupported-language"|"highlight-error"}`
   — plain source stays visible, `el.dataset.wonkCodeError` set,
   `console.error` logged, bubbling `wonk-code:error` fired. Throws
   `TypeError` only for a non-Element `el`.

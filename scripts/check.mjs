@@ -15,13 +15,15 @@
 // asset header, wonk.version, and --wonk-version, and exits 1 on a mismatch.
 // checkEmojiGlyphs() then fails on emoji-presentation glyphs in demo/ and
 // templates/ HTML, and checkFonts() on a font file that wonk-fonts.css
-// names but assets/fonts/ does not hold.
+// names but assets/fonts/ does not hold. checkJsdomLoad() then loads
+// every asset under jsdom (no matchMedia, no CSS) and loads each twice.
 // The static server lives in scripts/server.mjs (shared with npm run serve).
-// Only dependency: playwright.
+// Dependencies: playwright, jsdom.
 // ============================================================
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import { JSDOM, VirtualConsole } from "jsdom";
 import { ROOT, resolvePath, startServer } from "./server.mjs";
 
 // ---- suites: add one line per suite ----
@@ -38,11 +40,12 @@ const SUITES = [
   { name: "refined", page: "/demo/refined.html", global: "wonkRefinedChecks" },
   { name: "studio", page: "/demo/studio.html", global: "wonkStudioChecks" },
   { name: "field", page: "/demo/field.html", global: "wonkFieldChecks" },
+  { name: "panels", page: "/demo/panels.html", global: "wonkPanelsChecks" },
   {
     name: "template", page: "/templates/app.html", smoke: true,
     selectors: [".wonk-shell", "button.wonk-stat", ".wonk-table", "[data-wonk-radio] .wonk-radio-scope", "#trend-chart > [role='img']", ".wonk-field-plot canvas"],
   },
-  // the main gallery's 0.6.0 sections rendered: both fields (one selector
+  // the main gallery's 0.6.0 sections and the 0.6.1 panels rendered: both fields (one selector
   // each, a smoke selector only proves one match), the time strip, the
   // legend, a lit strip lamp, the zones fader, and the links to them.
   {
@@ -56,6 +59,9 @@ const SUITES = [
       "#instruments .wonk-fader[data-fill='zones'] input[type='range']",
       ".wonk-side a[href='#field']",
       ".wonk-side a[href='field.html']",
+      "#panels .wonk-panels .wonk-panel-head .wonk-panel-mark",
+      ".wonk-side a[href='#panels']",
+      ".wonk-side a[href='panels.html']",
     ],
   },
 ];
@@ -134,6 +140,83 @@ function checkFonts() {
   console.log(`PASS fonts › ${urls.length} font files named in wonk-fonts.css exist, with OFL.txt`);
 }
 checkFonts();
+
+// ---- jsdom load: runs before the browser starts ----
+// Consumers unit-test apps under jsdom, which has no matchMedia and no CSS
+// namespace. Every top-level asset must load there without a polyfill
+// (tokens in the page and packs after wonk.js, as the install recipe
+// says). A second copy
+// of a file on one page must warn and do nothing: before 0.6.1 it wired
+// every delegated listener twice.
+async function checkJsdomLoad() {
+  const assetsDir = path.join(ROOT, "assets");
+  const read = (f) => fs.readFileSync(path.join(assetsDir, f), "utf8");
+  const files = fs.readdirSync(assetsDir).filter((f) => f.endsWith(".js")).sort();
+  const bad = [];
+  const globalOf = (f) => /window\.(wonk[A-Za-z]*) = /.exec(read(f))?.[1];
+  // an element whose id is a WONK global ("wonk", "wonkPanels") shows up
+  // on window by named access: it must not pass for a loaded copy
+  const decoys = files.map((f) => `<div id="${globalOf(f)}"></div>`).join("");
+  function makeWindow(body = decoys) {
+    const virtualConsole = new VirtualConsole();
+    const warns = [];
+    const errors = [];
+    virtualConsole.on("warn", (...args) => warns.push(args.join(" ")));
+    virtualConsole.on("jsdomError", (err) => errors.push(err.message));
+    const tokens = read("wonk-tokens.css").replaceAll("</", "<\\/");
+    const dom = new JSDOM(`<!doctype html><html class="wonk"><head><style>${tokens}</style></head><body>${body}</body></html>`, { runScripts: "outside-only", url: "http://127.0.0.1/", virtualConsole });
+    delete dom.window.matchMedia;
+    delete dom.window.CSS;
+    return { window: dom.window, warns, errors };
+  }
+  for (const f of files) {
+    const { window, errors } = makeWindow();
+    try {
+      if (f !== "wonk.js") window.eval(read("wonk.js"));
+      window.eval(read(f));
+    } catch (err) {
+      bad.push(`assets/${f} throws at load under jsdom: ${err.message}`);
+      continue;
+    }
+    // auto-wiring runs at DOMContentLoaded: let it run, then read the errors
+    if (window.document.readyState === "loading") await new Promise((r) => window.document.addEventListener("DOMContentLoaded", r));
+    await new Promise((r) => setTimeout(r, 10));
+    for (const msg of errors) bad.push(`assets/${f} reported an error under jsdom: ${msg}`);
+    const name = globalOf(f);
+    if (!name || !Object.hasOwn(window, name) || window[name] instanceof window.Node) bad.push(`assets/${f}: window.${name} is not the module after load (an element with id="${name}" passed for a loaded copy?)`);
+  }
+  for (const f of files) {
+    if (bad.some((line) => line.startsWith(`assets/${f} `))) continue;
+    const { window, warns } = makeWindow();
+    if (f !== "wonk.js") window.eval(read("wonk.js"));
+    window.eval(read(f));
+    const name = globalOf(f);
+    const first = name && window[name];
+    const before = warns.length;
+    window.eval(read(f));
+    if (!name || window[name] !== first) bad.push(`assets/${f}: a second copy replaced window.${name}`);
+    if (!warns.slice(before).some((w) => w.includes("already loaded"))) bad.push(`assets/${f}: a second copy did not warn "already loaded"`);
+  }
+  // wonk-panels: a bad grid at load must not stop the good grids or the API
+  {
+    const grid = (id, cols) => `<div class="wonk-panels" id="${id}" data-cols="${cols}"><section class="wonk-panel" data-panel-id="a"><button type="button" class="wonk-panel-head">A</button><div class="wonk-panel-body"><p>x</p></div></section></div>`;
+    const { window, errors } = makeWindow(grid("bad", "5") + grid("good", "2"));
+    window.eval(read("wonk-panels.js"));
+    if (window.document.readyState === "loading") await new Promise((r) => window.document.addEventListener("DOMContentLoaded", r));
+    if (!window.wonkPanels) bad.push("assets/wonk-panels.js: a bad grid at load left window.wonkPanels undefined");
+    if (!window.document.querySelector("#good .wonk-panel-mark")) bad.push("assets/wonk-panels.js: a bad grid at load stopped a later good grid from being enhanced");
+    const surfaced = () => errors.some((m) => m.includes("data-cols"));
+    if (!surfaced()) {
+      // the auto-init reports a bad grid as an uncaught error on a timer
+      await new Promise((r) => setTimeout(r, 20));
+      if (!surfaced()) bad.push("assets/wonk-panels.js: a bad grid at load was not reported");
+    }
+  }
+  for (const line of bad) console.log(`FAIL jsdom › ${line}`);
+  if (bad.length) process.exit(1);
+  console.log(`PASS jsdom › ${files.length} assets load under jsdom with no matchMedia or CSS, and a second copy warns and does nothing`);
+}
+await checkJsdomLoad();
 
 // ---- suite selection ----
 const filter = process.argv.slice(2);

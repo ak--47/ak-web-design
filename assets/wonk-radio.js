@@ -1,5 +1,5 @@
 /* ============================================================
-   WONK v0.6.0 · wonk-radio.js · shuffle radio pack for the WONK system
+   WONK v0.6.1 · wonk-radio.js · shuffle radio pack for the WONK system
    Dependency-free. Pairs with assets/wonk-radio.css. Reads colors
    from wonk-tokens.css at draw time, so theme and pair switches
    apply to the scope without a reload.
@@ -29,6 +29,19 @@
    ============================================================ */
 (() => {
   "use strict";
+
+  // one copy per page: a second copy would wire its listeners twice
+  // (own property: an element with id="wonkRadio" also shows up on window)
+  if (Object.hasOwn(window, "wonkRadio")) {
+    console.warn("wonk-radio.js is already loaded; this copy did nothing.");
+    return;
+  }
+
+  // a DOM with no media queries (jsdom) expresses no preference: every
+  // query reads as not matching, and its change listeners never fire
+  const wonkMedia = (query) => typeof window.matchMedia === "function"
+    ? window.matchMedia(query)
+    : Object.freeze({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
 
   // ---- pure helpers (no DOM, testable) -------------------------
 
@@ -457,7 +470,7 @@
   const ART_CACHE = 12;    // object URLs of album art kept per player
   const SESSION_ACTIONS = ["play", "pause", "previoustrack", "nexttrack", "seekto", "seekbackward", "seekforward"];
 
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mql = wonkMedia("(prefers-reduced-motion: reduce)");
   const registry = new WeakMap(); // host -> controller
   const players = new Map();      // live controller -> internal hooks
   const docks = new Set();        // live dock hosts
@@ -500,7 +513,7 @@
     if (opts.manifest) return { manifest: opts.manifest };
     if (opts.bucket) return { bucket: opts.bucket, prefix: opts.prefix ?? d.prefix ?? "" };
     if (d.manifest) return { manifest: d.manifest };
-    if (d.bucket) return { bucket: d.bucket, prefix: d.prefix ?? "" };
+    if (d.bucket) return { bucket: d.bucket, prefix: opts.prefix ?? d.prefix ?? "" };
     throw new TypeError(
       "wonkRadio.mount: give the host data-bucket (and data-prefix) or data-manifest, or pass opts.tracks."
     );
